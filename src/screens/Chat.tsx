@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { ChatMessage, Screen } from '@/types';
 import {digiSprite} from "@/lib/assets";
 
-const API_URL = 'http://localhost:8000';
+const API_URL = import.meta.env.VITE_API_URL;
 
 interface Props {
   gaNaar: (s: Screen) => void;
