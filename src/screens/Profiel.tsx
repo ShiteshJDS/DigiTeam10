@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DigiSprite } from '@/components/DigiSprite';
+import {digiSprite} from "@/lib/assets";
 import { HOBBY_OPTIES } from '@/data/content';
 import { cn } from '@/lib/utils';
 import type { Profile } from '@/types';
@@ -22,7 +23,7 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
   return (
     <div className="px-5 pb-28 pt-8">
       <div className="flex flex-col items-center text-center">
-        <DigiSprite src="/digi/pose_neutraal.png" className="h-32 w-32" wiggle />
+        <DigiSprite src={digiSprite('pose_neutraal.png')} className="h-32 w-32" wiggle />
         <h1 className="mt-3 font-display text-2xl text-digi-deep">
           {profile.heeftAccount ? `Hoi, ${profile.naam}!` : 'Anonieme gast'}
         </h1>

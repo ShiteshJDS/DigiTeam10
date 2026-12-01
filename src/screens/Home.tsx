@@ -1,4 +1,5 @@
 import { DigiSprite } from '@/components/DigiSprite';
+import { digiSprite } from '@/lib/assets';
 import { ActivityIcon } from '@/components/ActivityIcon';
 import { suggestiesVoor } from '@/data/content';
 import type { Profile, Screen } from '@/types';
@@ -22,28 +23,28 @@ const ACTIES: { id: Screen; titel: string; sub: string; sprite: string; kleur: s
     id: 'mood',
     titel: 'Hoe voel je je?',
     sub: 'Doe de mood-check',
-    sprite: '/digi/nieuwsgierig.png',
+    sprite: digiSprite('nieuwsgierig.png'),
     kleur: 'bg-digi-blue/20',
   },
   {
     id: 'chat',
     titel: 'Praat met Digi',
     sub: 'Digi luistert, zonder oordeel',
-    sprite: '/digi/pose_koptelefoon.png',
+    sprite: digiSprite('pose_koptelefoon.png'),
     kleur: 'bg-digi-pink/20',
   },
   {
     id: 'suggesties',
     titel: 'Iets leuks doen',
     sub: 'Offline ideeën voor jou',
-    sprite: '/digi/pose_spring.png',
+    sprite: digiSprite('pose_spring.png'),
     kleur: 'bg-digi-mint/20',
   },
   {
     id: 'hulp',
     titel: 'Hulp zoeken',
     sub: 'Mensen die er voor je zijn',
-    sprite: '/digi/pose_pet.png',
+    sprite: digiSprite('pose_pet.png'),
     kleur: 'bg-digi-amber/20',
   },
 ];
@@ -66,7 +67,7 @@ export function Home({ profile, gaNaar, startSuggestie }: Props) {
           aria-label="Naar je profiel"
           className="rounded-full bg-white p-1.5 shadow-sm ring-1 ring-digi-lavdark transition-transform duration-150 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
         >
-          <img src="/digi/pose_neutraal.png" alt="" className="h-11 w-11 object-contain" />
+          <img src={digiSprite('pose_neutraal.png')} alt="" className="h-11 w-11 object-contain" />
         </button>
       </header>
 
@@ -84,7 +85,7 @@ export function Home({ profile, gaNaar, startSuggestie }: Props) {
           Doe de mood-check
         </button>
         <DigiSprite
-          src="/digi/blij.png"
+          src={digiSprite('blij.png')}
           className="absolute -bottom-3 -right-2 z-0 h-40 w-36"
           float
         />

@@ -1,4 +1,5 @@
 import type { Activity, HelpResource, Mood, MoodId } from '@/types';
+import {digiSprite} from "@/lib/assets";
 
 export const HOBBY_OPTIES = [
   'Gamen',
@@ -17,7 +18,7 @@ export const MOODS: Mood[] = [
   {
     id: 'blij',
     label: 'Blij',
-    sprite: '/digi/blij.png',
+    sprite: digiSprite('blij.png'),
     kleur: '#7fd9a8',
     reactie: 'Yes, dat is fijn om te horen! Laten we die energie goed gebruiken.',
     vervolg: 'Zin om die goede bui offline te vieren? Ik heb wat ideeën voor je.',
@@ -25,7 +26,7 @@ export const MOODS: Mood[] = [
   {
     id: 'nieuwsgierig',
     label: 'Nieuwsgierig',
-    sprite: '/digi/nieuwsgierig.png',
+    sprite: digiSprite('nieuwsgierig.png'),
     kleur: '#7fb5f5',
     reactie: 'Oeh, nieuwsgierig! Daar word ik zelf ook vrolijk van.',
     vervolg: 'Wil je iets nieuws ontdekken — weg van je scherm? Kijk maar mee.',
@@ -33,7 +34,7 @@ export const MOODS: Mood[] = [
   {
     id: 'rustig',
     label: 'Rustig',
-    sprite: '/digi/rustig.png',
+    sprite: digiSprite('rustig.png'),
     kleur: '#7fd9a8',
     reactie: 'Rustig is helemaal oké. Fijn dat je even de tijd neemt.',
     vervolg: 'Wil je die rust vasthouden? Dit past misschien bij je.',
@@ -41,7 +42,7 @@ export const MOODS: Mood[] = [
   {
     id: 'opgewonden',
     label: 'Opgewonden',
-    sprite: '/digi/opgewonden.png',
+    sprite: digiSprite('opgewonden.png'),
     kleur: '#f5c26b',
     reactie: 'Wat een energie! Lekker bezig.',
     vervolg: 'Zullen we die energie ergens in stoppen? Ik denk mee.',
@@ -49,7 +50,7 @@ export const MOODS: Mood[] = [
   {
     id: 'verdrietig',
     label: 'Verdrietig',
-    sprite: '/digi/verdrietig.png',
+    sprite: digiSprite('verdrietig.png'),
     kleur: '#7fb5f5',
     reactie: 'Balen dat je je zo voelt. Je hoeft het niet alleen te dragen, hoor.',
     vervolg: 'Wil je erover praten met mij, of eerst iets doen dat je afleiding geeft?',
@@ -57,7 +58,7 @@ export const MOODS: Mood[] = [
   {
     id: 'boos',
     label: 'Boos',
-    sprite: '/digi/boos.png',
+    sprite: digiSprite('boos.png'),
     kleur: '#f48fb1',
     reactie: 'Boos zijn mag. Ergens boos over zijn betekent dat het je raakt.',
     vervolg: 'Wil je het kwijt in een gesprek, of de spanning eruit bewegen?',
@@ -65,7 +66,7 @@ export const MOODS: Mood[] = [
   {
     id: 'bang',
     label: 'Bang',
-    sprite: '/digi/bang.png',
+    sprite: digiSprite('bang.png'),
     kleur: '#8b7cf6',
     reactie: 'Dapper dat je dit zegt. Bang voelen is niet gek — het is een signaal.',
     vervolg: 'Laten we samen kijken wat jou nu kan helpen. Je bent niet alleen.',
@@ -73,7 +74,7 @@ export const MOODS: Mood[] = [
   {
     id: 'slaperig',
     label: 'Slaperig',
-    sprite: '/digi/slaperig.png',
+    sprite: digiSprite('slaperig.png'),
     kleur: '#7fb5f5',
     reactie: 'Moe? Dan is je telefoon vast ook al een tijdje aan, hè.',
     vervolg: 'Rust is belangrijk. Dit kan je helpen om echt tot rust te komen.',
@@ -245,7 +246,7 @@ export const INTENTS: ChatIntent[] = [
       'Dat klinkt echt niet fijn. Pesten — online of op school — is nooit jouw schuld.',
       'Wil je dat ik alleen luister, of zullen we samen kijken wat je kunt doen?',
     ],
-    sprite: '/digi/verdrietig.png',
+    sprite: digiSprite('verdrietig.png'),
     vervolgChips: ['Gewoon luisteren', 'Samen kijken wat ik kan doen'],
   },
   {
@@ -254,7 +255,7 @@ export const INTENTS: ChatIntent[] = [
       'Fijn dat je dit zegt. Je alleen voelen is zwaarder dan veel mensen denken.',
       'Ik ben er om te luisteren. En eerlijk: praten met een echt persoon helpt vaak nóg beter. Denk je dat er iemand is die je vertrouwt?',
     ],
-    sprite: '/digi/verdrietig.png',
+    sprite: digiSprite('verdrietig.png'),
     vervolgChips: ['Ja, er is iemand', 'Nee, niet echt'],
   },
   {
@@ -263,7 +264,7 @@ export const INTENTS: ChatIntent[] = [
       'School kan best veel druk geven. Wat zit er het meest dwars — de hoeveelheid, of de angst dat het niet goed genoeg is?',
       'Klein beginnen helpt: één taak, 20 minuten, daarna pauze. Zal ik een pauze-idee voor je zoeken?',
     ],
-    sprite: '/digi/nieuwsgierig.png',
+    sprite: digiSprite('nieuwsgierig.png'),
     vervolgChips: ['Ja, pauze-idee', 'Vertel meer'],
   },
   {
@@ -272,7 +273,7 @@ export const INTENTS: ChatIntent[] = [
       'Wakker liggen van je telefoon herkennen veel jongeren. Je bent niet de enige.',
       'Tip die echt werkt: leg je telefoon een half uur voor het slapen buiten je kamer. Zullen we dat vanavond proberen?',
     ],
-    sprite: '/digi/slaperig.png',
+    sprite: digiSprite('slaperig.png'),
     vervolgChips: ['Oké, ik probeer het', 'Dat lukt niet'],
   },
   {
@@ -281,7 +282,7 @@ export const INTENTS: ChatIntent[] = [
       'Die apps zijn gemaakt om je vast te houden — dat je er moeilijk mee stopt is dus geen zwakte.',
       'Kleine stappen werken het best. Wat dacht je van een schermvrij momentje vandaag? Ik heb leuke offline ideeën.',
     ],
-    sprite: '/digi/nieuwsgierig.png',
+    sprite: digiSprite('nieuwsgierig.png'),
     vervolgChips: ['Laat maar zien', 'Liever eerst praten'],
   },
   {
@@ -290,7 +291,7 @@ export const INTENTS: ChatIntent[] = [
       'Ruzie met iemand die dichtbij staat doet veel met je. Wil je vertellen wat er gebeurde?',
       'Onthoud: ik ben een digitaal maatje — ik luister graag, maar een echt gesprek met diegene is vaak de oplossing.',
     ],
-    sprite: '/digi/rustig.png',
+    sprite: digiSprite('rustig.png'),
   },
   {
     match: ['bang', 'angst', 'eng', 'paniek'],
@@ -298,7 +299,7 @@ export const INTENTS: ChatIntent[] = [
       'Dapper dat je dit deelt. Bang zijn is een signaal dat iets belangrijk voor je is.',
       'Adem even met me mee: 4 tellen in, 4 tellen uit. Wil je daarna vertellen waar je bang voor bent?',
     ],
-    sprite: '/digi/bang.png',
+    sprite: digiSprite('bang.png'),
     vervolgChips: ['Oké, even ademhalen', 'Ik wil erover vertellen'],
   },
   {
@@ -307,7 +308,7 @@ export const INTENTS: ChatIntent[] = [
       'Je mag verdrietig zijn. Gevoelens zijn er om gevoeld te worden, ook de nare.',
       'Als dit gevoel vaker terugkomt of heel zwaar is, dan is het slim om het met iemand te bespreken. De Kindertelefoon (0800-0432) is gratis en anoniem — ook voor dit soort dingen.',
     ],
-    sprite: '/digi/verdrietig.png',
+    sprite: digiSprite('verdrietig.png'),
     vervolgChips: ['Vertel meer over hulp', 'Ik wil even iets leuks doen'],
   },
   {
@@ -316,7 +317,7 @@ export const INTENTS: ChatIntent[] = [
       'Boos zijn mag helemaal. Het zegt dat iets je raakt.',
       'Bewegen helpt om spanning kwijt te raken. Zal ik iets voor je zoeken, of wil je eerst je verhaal kwijt?',
     ],
-    sprite: '/digi/boos.png',
+    sprite: digiSprite('boos.png'),
     vervolgChips: ['Zoek iets om te doen', 'Ik wil praten'],
   },
 ];

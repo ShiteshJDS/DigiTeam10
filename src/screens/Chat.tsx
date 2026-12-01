@@ -5,6 +5,8 @@ import {
 } from '@/data/content';
 import { cn } from '@/lib/utils';
 import type { ChatMessage, Screen } from '@/types';
+import {digiSprite} from "@/lib/assets";
+
 const API_URL = 'http://localhost:8000';
 
 interface Props {
@@ -18,7 +20,7 @@ export function Chat({ gaNaar }: Props) {
     {van: 'digi', tekst: OPENING.tekst},
   ]);
   const [chips, setChips] = useState<string[]>(OPENING.chips);
-  const [sprite, setSprite] = useState('/digi/blij.png');
+  const [sprite, setSprite] = useState(digiSprite('blij.png'));
   const [typing, setTyping] = useState(false);
   const [invoer, setInvoer] = useState('');
   const [crisis, setCrisis] = useState(false);
@@ -70,7 +72,7 @@ export function Chat({ gaNaar }: Props) {
     }
     if (schoon === 'laat maar zien' || schoon === 'zoek iets om te doen' || schoon === 'ja, pauze-idee' || schoon === 'ik wil even iets leuks doen') {
       setTimeout(() => gaNaar('suggesties'), 500);
-      digiZegt(['Leuk! Ik heb een paar offline ideeën voor je op een rij gezet.'], '/digi/opgewonden.png');
+      digiZegt(['Leuk! Ik heb een paar offline ideeën voor je op een rij gezet.'], digiSprite('opgewonden.png'));
       return;
     }
     if (schoon === 'gewoon even kletsen') {
@@ -79,7 +81,7 @@ export function Chat({ gaNaar }: Props) {
             'Gezellig! Vertel eens: wat was het leukste moment van je dag tot nu toe?',
             'En hoe klein ook — een lekker broodje telt ook.',
           ],
-          '/digi/blij.png',
+          digiSprite('blij.png'),
       );
       return;
     }
@@ -89,7 +91,7 @@ export function Chat({ gaNaar }: Props) {
             'Fijn dat je het durft te zeggen. Dat is al een grote stap.',
             'Wil je vertellen waar het over gaat? Ik luister zonder oordeel — en alles blijft op jouw telefoon.',
           ],
-          '/digi/rustig.png',
+          digiSprite('rustig.png'),
       );
       return;
     }
@@ -99,12 +101,12 @@ export function Chat({ gaNaar }: Props) {
             'Helemaal prima. Soms weet je gewoon niet precies wat er is.',
             'We kunnen klein beginnen: hoe voelde je dag vandaag? Eén woord is genoeg.',
           ],
-          '/digi/nieuwsgierig.png',
+          digiSprite('nieuwsgierig.png'),
       );
       return;
     }
     if (schoon === 'gewoon luisteren' || schoon === 'ik wil praten' || schoon === 'ik wil erover vertellen') {
-      digiZegt(['Natuurlijk. Vertel maar alles — ik luister.'], '/digi/rustig.png');
+      digiZegt(['Natuurlijk. Vertel maar alles — ik luister.'], digiSprite('rustig.png'));
       return;
     }
     if (schoon === 'samen kijken wat ik kan doen') {
@@ -113,7 +115,7 @@ export function Chat({ gaNaar }: Props) {
             'Goed plan. Eerst dit: je hoeft dit niet alleen op te lossen.',
             'Is er iemand in je omgeving die je vertrouwt? Een ouder, vriend, mentor of jongerenwerker?',
           ],
-          '/digi/nieuwsgierig.png',
+          digiSprite('nieuwsgierig.png'),
           ['Ja, er is iemand', 'Nee, niet echt'],
       );
       return;
@@ -124,7 +126,7 @@ export function Chat({ gaNaar }: Props) {
             'Fijn om te horen. Zo\'n gesprek kan spannend zijn, maar het is het waard.',
             'Wil je dat ik je help om het gesprek voor te bereiden? Dan oefenen we samen wat je kunt zeggen.',
           ],
-          '/digi/blij.png',
+          digiSprite('blij.png'),
           ['Ja, laten we oefenen', 'Nee, ik red het zelf'],
       );
       return;
@@ -135,7 +137,7 @@ export function Chat({ gaNaar }: Props) {
             'Oké. Weet dat er altijd anonieme hulp is als je er toch over wilt praten — bijvoorbeeld de Kindertelefoon, gratis en zonder je naam.',
             'Kijk gerust op de hulppagina wanneer je er klaar voor bent.',
           ],
-          '/digi/rustig.png',
+          digiSprite('rustig.png'),
           ['Toon hulplijnen'],
       );
       return;
@@ -146,7 +148,7 @@ export function Chat({ gaNaar }: Props) {
             'Leuk! Stel, diegene vraagt: "Hoe gaat het met je?" Wat zou jij dan willen zeggen?',
             'Schrijf het hier rustig uit — niemand kijkt mee.',
           ],
-          '/digi/nieuwsgierig.png',
+          digiSprite('nieuwsgierig.png'),
       );
       return;
     }
@@ -161,7 +163,7 @@ export function Chat({ gaNaar }: Props) {
             'Samen: in… 2… 3… 4… en uit… 2… 3… 4…',
             'Nog eens: in… en uit… Goed zo. Hoe voel je je nu?',
           ],
-          '/digi/rustig.png',
+          digiSprite('rustig.png'),
       );
       return;
     }
@@ -170,7 +172,7 @@ export function Chat({ gaNaar }: Props) {
           schoon === 'oké, ik probeer het'
               ? ['Top! Kleine stap, groot verschil. Succes vanavond — ik duim voor je.', 'En morgen mag je me vertellen hoe het ging.']
               : ['Snap ik, verandering is lastig. Wat zou het makkelijker maken?', 'Soms helpt het om heel klein te beginnen — bijvoorbeeld 10 minuten in plaats van een uur.'],
-          '/digi/blij.png',
+          digiSprite('blij.png'),
       );
       return;
     }
@@ -207,12 +209,12 @@ export function Chat({ gaNaar }: Props) {
         setCrisis(true);
       }
 
-      digiZegt([data.response], '/digi/nieuwsgierig.png');
+      digiZegt([data.response], digiSprite('nieuwsgierig.png'));
     } catch (error) {
       console.error('Fout bij het ophalen van Digi-antwoord:', error);
       digiZegt(
           ['Oeps, ik kan op dit moment even geen antwoord ophalen. Wil je het zo nog eens proberen?'],
-          '/digi/rustig.png',
+          digiSprite('rustig.png'),
       );
     }
   };

@@ -4,6 +4,7 @@ import { DigiSprite } from '@/components/DigiSprite';
 import { ACTIVITEITEN, HOBBY_OPTIES } from '@/data/content';
 import { cn } from '@/lib/utils';
 import type { Profile } from '@/types';
+import {digiSprite} from "@/lib/assets";
 
 interface Props {
   profile: Profile;
@@ -47,7 +48,7 @@ export function Suggesties({ profile, actiefId, setActiefId }: Props) {
   if (fase === 'bezig' && activiteit) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center px-8 pb-28 pt-8 text-center">
-        <DigiSprite src="/digi/slaperig.png" className="h-40 w-40" float />
+        <DigiSprite src={digiSprite('slaperig.png')} className="h-40 w-40" float />
         <h1 className="mt-6 font-display text-2xl text-digi-deep">{activiteit.titel}</h1>
         <p className="mt-3 max-w-xs text-base font-semibold leading-relaxed text-digi-ink/70">
           Lekker bezig! Leg je telefoon nu gerust weg — ik wacht hier. Neem ongeveer{' '}
@@ -74,7 +75,7 @@ export function Suggesties({ profile, actiefId, setActiefId }: Props) {
   if (fase === 'klaar') {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center px-8 pb-28 pt-8 text-center">
-        <DigiSprite src="/digi/opgewonden.png" className="h-44 w-44" bounce />
+        <DigiSprite src={digiSprite('opgewonden.png')} className="h-44 w-44" bounce />
         <h1 className="mt-6 font-display text-2xl text-digi-deep">Toppie!</h1>
         <p className="mt-3 max-w-xs text-base font-semibold leading-relaxed text-digi-ink/70">
           Je hebt even iets gedaan zonder scherm. Geen punten, geen streak — gewoon fijn voor jou.

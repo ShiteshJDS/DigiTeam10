@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DigiSprite } from '@/components/DigiSprite';
+import {digiSprite} from "@/lib/assets";
 import { HOBBY_OPTIES } from '@/data/content';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +22,7 @@ export function Onboarding({ klaar }: Props) {
     <div className="flex min-h-dvh flex-col bg-digi-lav">
       {stap === 'welkom' && (
         <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-          <DigiSprite src="/digi/blij.png" className="h-52 w-52" bounce />
+          <DigiSprite src={digiSprite('blij.png')} className="h-52 w-52" bounce />
           <h1 className="mt-6 font-display text-4xl text-digi-deep">Digi</h1>
           <p className="mt-3 text-lg font-semibold leading-relaxed text-digi-ink">
             Jouw digitale maatje voor een gezondere balans.
@@ -37,7 +38,7 @@ export function Onboarding({ klaar }: Props) {
 
       {stap === 'keuze' && (
         <div className="flex flex-1 flex-col px-6 py-10">
-          <DigiSprite src="/digi/pose_zwaai.png" className="mx-auto h-36 w-36" float />
+          <DigiSprite src={digiSprite('pose_zwaai.png')} className="mx-auto h-36 w-36" float />
           <h2 className="mt-4 text-center font-display text-2xl text-digi-deep">
             Hoe wil je starten?
           </h2>
@@ -72,7 +73,7 @@ export function Onboarding({ klaar }: Props) {
 
       {stap === 'profiel' && (
         <div className="flex flex-1 flex-col px-6 py-10">
-          <DigiSprite src="/digi/nieuwsgierig.png" className="mx-auto h-28 w-28" />
+          <DigiSprite src={digiSprite('nieuwsgierig.png')} className="mx-auto h-28 w-28" />
           <h2 className="mt-4 text-center font-display text-2xl text-digi-deep">Leuk je te ontmoeten!</h2>
           <label htmlFor="naam" className="mt-8 block text-sm font-bold text-digi-ink">
             Hoe mag Digi je noemen?

@@ -1,4 +1,5 @@
 import { DigiSprite } from '@/components/DigiSprite';
+import {digiSprite} from "@/lib/assets";
 import { HULP } from '@/data/content';
 import type { Screen } from '@/types';
 
@@ -10,7 +11,7 @@ export function Hulp({ gaNaar }: Props) {
   return (
     <div className="px-5 pb-28 pt-8">
       <div className="flex items-start gap-4">
-        <DigiSprite src="/digi/pose_buig.png" className="h-24 w-24 shrink-0" />
+        <DigiSprite src={digiSprite('pose_buig.png')} className="h-24 w-24 shrink-0" />
         <div>
           <h1 className="font-display text-2xl text-digi-deep">Echte hulp in de buurt</h1>
           <p className="mt-1.5 text-sm font-semibold leading-relaxed text-digi-ink/65">
