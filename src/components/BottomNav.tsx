@@ -60,9 +60,9 @@ export function BottomNav({ actief, gaNaar }: Props) {
   return (
     <nav
       aria-label="Hoofdnavigatie"
-      className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-digi-lavdark bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 px-2"
     >
-      <div className="flex items-stretch justify-around px-2">
+      <div className="flex items-center justify-around rounded-full border border-white/60 bg-white/75 p-1.5 shadow-[0_8px_32px_rgba(59,42,92,0.12),0_2px_8px_rgba(255,255,255,0.6)_inset] backdrop-blur-xl">
         {ITEMS.map((item) => {
           const isActief = actief === item.id;
           return (
@@ -71,23 +71,25 @@ export function BottomNav({ actief, gaNaar }: Props) {
               onClick={() => gaNaar(item.id)}
               aria-current={isActief ? 'page' : undefined}
               className={cn(
-                'flex min-h-[56px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 pt-1.5 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple',
-                isActief ? 'text-digi-purple' : 'text-digi-ink/45 hover:text-digi-deep',
+                'flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple',
+                isActief
+                  ? 'bg-white/90 text-digi-purple font-extrabold shadow-sm'
+                  : 'text-[#3B2A5C]/60 hover:text-[#3B2A5C] hover:bg-white/40',
               )}
             >
               <svg
                 viewBox="0 0 24 24"
-                className={cn('h-6 w-6 transition-transform duration-200', isActief && 'scale-110')}
+                className={cn('h-5 w-5 transition-transform duration-200', isActief && 'scale-110')}
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.9"
+                strokeWidth={isActief ? '2.4' : '2'}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
                 {item.icoon}
               </svg>
-              <span className={cn('text-[11px] font-bold', isActief ? 'opacity-100' : 'opacity-70')}>
+              <span className={cn('text-[10px] font-bold tracking-tight', isActief ? 'opacity-100' : 'opacity-70')}>
                 {item.label}
               </span>
             </button>
@@ -97,3 +99,4 @@ export function BottomNav({ actief, gaNaar }: Props) {
     </nav>
   );
 }
+
