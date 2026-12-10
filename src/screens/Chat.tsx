@@ -1,14 +1,15 @@
 import { generateSpeech } from '@/services/elevenlabs';
+import { callGeminiApi } from '@/services/gemini';
 
 import { useEffect, useRef, useState } from 'react';
 import {
   OPENING,
   TRANSPARANTIE_HERINNERING,
 } from '@/data/content';
+
 import { cn } from '@/lib/utils';
 import type { ChatMessage, Screen } from '@/types';
 import { digiSprite } from "@/lib/assets";
-import { DigiSprite } from '@/components/DigiSprite';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -31,20 +32,14 @@ export function Chat({ gaNaar }: Props) {
   const teller = useRef(0);
   const bodem = useRef<HTMLDivElement>(null);
   const [speechIndex, setSpeechIndex] = useState<number | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
+  const [, setAudioError] = useState<string | null>(null);
 
   // STT (Speech-to-Text) state
-  const [isLuisterend, setIsLuisterend] = useState(false);
-  const [sttOndersteund, setSttOndersteund] = useState(false);
   const recognitionRef = useRef<any>(null);
-
-  // Dynamische tint/kleur op basis van laatste intentie/emotie
-  const [digiKleur, setDigiKleur] = useState<'blij' | 'rustig' | 'opgewonden' | 'nieuwsgierig'>('blij');
 
   useEffect(() => {
     const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognitionAPI) {
-      setSttOndersteund(true);
       const recognition = new SpeechRecognitionAPI();
       recognition.lang = 'nl-NL';
       recognition.continuous = false;
@@ -58,32 +53,12 @@ export function Chat({ gaNaar }: Props) {
         setInvoer(transcript);
       };
 
-      recognition.onerror = () => {
-        setIsLuisterend(false);
-      };
-
-      recognition.onend = () => {
-        setIsLuisterend(false);
-      };
+      recognition.onerror = () => {};
+      recognition.onend = () => {};
 
       recognitionRef.current = recognition;
     }
   }, []);
-
-  const toggleLuisteren = () => {
-    if (!recognitionRef.current) return;
-    if (isLuisterend) {
-      recognitionRef.current.stop();
-      setIsLuisterend(false);
-    } else {
-      try {
-        recognitionRef.current.start();
-        setIsLuisterend(true);
-      } catch (e) {
-        setIsLuisterend(false);
-      }
-    }
-  };
 
   const handlePlaySpeech = async (text: string, index: number) => {
     try {
@@ -266,31 +241,47 @@ export function Chat({ gaNaar }: Props) {
         }))
         .slice(-20);
 
-      const response = await fetch(`${API_URL}/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message: tekst.trim(),
-          history,
-        }),
-      });
+      const aiMode = localStorage.getItem('digi_ai_mode') || 'ollama';
+      const geminiApiKey = localStorage.getItem('gemini_api_key');
 
-      const data = await response.json();
+      let replyText = '';
+      let isSafety = false;
 
-      if (!response.ok || typeof data.response !== 'string') {
-        throw new Error('Backend gaf geen geldig antwoord terug.');
+      if (aiMode === 'gemini' && geminiApiKey) {
+        const result = await callGeminiApi(geminiApiKey, tekst.trim(), history);
+        replyText = result.response;
+        isSafety = result.safety;
+      } else {
+        const response = await fetch(`${API_URL}/chat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: tekst.trim(),
+            history,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || typeof data.response !== 'string') {
+          throw new Error('Backend gaf geen geldig antwoord terug.');
+        }
+        replyText = data.response;
+        isSafety = data.safety === true;
       }
-      if (data.safety === true) {
+
+      if (isSafety) {
         setCrisis(true);
       }
 
-      digiZegt([data.response], digiSprite('nieuwsgierig.png'));
-    } catch (error) {
+      digiZegt([replyText], digiSprite('nieuwsgierig.png'));
+    } catch (error: any) {
       console.error('Fout bij het ophalen van Digi-antwoord:', error);
+      const errorMessage = error?.message || 'Onbekende fout';
       digiZegt(
-        ['Oeps, ik kan op dit moment even geen antwoord ophalen. Wil je het zo nog eens proberen?'],
+        [`Oeps, ik kan op dit moment even geen antwoord ophalen (${errorMessage}). Controleer je API-key of Ollama verbinding en probeer het nog eens.`],
         digiSprite('rustig.png'),
       );
     }

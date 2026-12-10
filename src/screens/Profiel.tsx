@@ -54,6 +54,81 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
             </div>
           )}
 
+          {/* AI Modus & API Key Instellingen */}
+          <div className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-digi-lavdark">
+            <h2 className="text-sm font-extrabold uppercase tracking-wide text-digi-ink/70">
+              AI Koppeling & Modus
+            </h2>
+            <p className="mt-1 text-xs text-digi-ink/60">
+              Kies of je via de lokale Ollama-server werkt of je eigen Google Gemini API-key wilt gebruiken.
+            </p>
+
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('digi_ai_mode', 'ollama');
+                  window.location.reload();
+                }}
+                className={cn(
+                  'flex-1 rounded-xl py-2.5 text-xs font-extrabold transition-all',
+                  (localStorage.getItem('digi_ai_mode') || 'ollama') === 'ollama'
+                    ? 'bg-digi-purple text-white shadow-sm'
+                    : 'bg-digi-lav/50 text-digi-ink hover:bg-digi-lav'
+                )}
+              >
+                Lokaal (Ollama)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('digi_ai_mode', 'gemini');
+                  window.location.reload();
+                }}
+                className={cn(
+                  'flex-1 rounded-xl py-2.5 text-xs font-extrabold transition-all',
+                  (localStorage.getItem('digi_ai_mode') || 'ollama') === 'gemini'
+                    ? 'bg-digi-purple text-white shadow-sm'
+                    : 'bg-digi-lav/50 text-digi-ink hover:bg-digi-lav'
+                )}
+              >
+                Google Gemini API
+              </button>
+            </div>
+
+            {(localStorage.getItem('digi_ai_mode') || 'ollama') === 'gemini' && (
+              <div className="mt-4 animate-bubble-in">
+                <label className="block text-xs font-bold text-digi-ink/70 mb-1">
+                  Google Gemini API-key
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    placeholder="AIzaSy..."
+                    defaultValue={localStorage.getItem('gemini_api_key') || ''}
+                    id="gemini-key-input"
+                    className="min-w-0 flex-1 rounded-xl border border-digi-lavdark bg-digi-lav/30 px-3 py-2 text-sm font-semibold text-digi-ink focus:border-digi-purple focus:outline-none"
+                  />
+                  <button
+                    onClick={() => {
+                      const val = (document.getElementById('gemini-key-input') as HTMLInputElement)?.value.trim();
+                      if (val) {
+                        localStorage.setItem('gemini_api_key', val);
+                        alert('Google Gemini API-key succesvol opgeslagen!');
+                      } else {
+                        localStorage.removeItem('gemini_api_key');
+                        alert('Gemini API-key verwijderd.');
+                      }
+                    }}
+                    className="rounded-xl bg-digi-purple px-4 py-2 text-sm font-extrabold text-white transition-transform active:scale-95"
+                  >
+                    Opslaan
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* ElevenLabs API Key Settings */}
           <div className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-digi-lavdark">
             <h2 className="text-sm font-extrabold uppercase tracking-wide text-digi-ink/70">

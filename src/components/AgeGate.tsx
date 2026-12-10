@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { DigiSprite } from '@/components/DigiSprite';
 import { digiSprite } from '@/lib/assets';
 
