@@ -8,6 +8,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { ChatMessage, Screen } from '@/types';
 import { digiSprite } from "@/lib/assets";
+import { DigiSprite } from '@/components/DigiSprite';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -31,6 +32,58 @@ export function Chat({ gaNaar }: Props) {
   const bodem = useRef<HTMLDivElement>(null);
   const [speechIndex, setSpeechIndex] = useState<number | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+
+  // STT (Speech-to-Text) state
+  const [isLuisterend, setIsLuisterend] = useState(false);
+  const [sttOndersteund, setSttOndersteund] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  // Dynamische tint/kleur op basis van laatste intentie/emotie
+  const [digiKleur, setDigiKleur] = useState<'blij' | 'rustig' | 'opgewonden' | 'nieuwsgierig'>('blij');
+
+  useEffect(() => {
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SpeechRecognitionAPI) {
+      setSttOndersteund(true);
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'nl-NL';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event: any) => {
+        const transcript = Array.from(event.results)
+          .map((result: any) => result[0])
+          .map((result: any) => result.transcript)
+          .join('');
+        setInvoer(transcript);
+      };
+
+      recognition.onerror = () => {
+        setIsLuisterend(false);
+      };
+
+      recognition.onend = () => {
+        setIsLuisterend(false);
+      };
+
+      recognitionRef.current = recognition;
+    }
+  }, []);
+
+  const toggleLuisteren = () => {
+    if (!recognitionRef.current) return;
+    if (isLuisterend) {
+      recognitionRef.current.stop();
+      setIsLuisterend(false);
+    } else {
+      try {
+        recognitionRef.current.start();
+        setIsLuisterend(true);
+      } catch (e) {
+        setIsLuisterend(false);
+      }
+    }
+  };
 
   const handlePlaySpeech = async (text: string, index: number) => {
     try {
