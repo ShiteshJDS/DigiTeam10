@@ -54,6 +54,40 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
             </div>
           )}
 
+          {/* ElevenLabs API Key Settings */}
+          <div className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-digi-lavdark">
+            <h2 className="text-sm font-extrabold uppercase tracking-wide text-digi-ink/70">
+              ElevenLabs Stem Instelling
+            </h2>
+            <p className="mt-1 text-xs text-digi-ink/60">
+              Voer hier je ElevenLabs API-key in zodat Digi kan praten met een schattige stem.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <input
+                type="password"
+                placeholder="sk_..."
+                defaultValue={localStorage.getItem('elevenlabs_api_key') || ''}
+                id="elevenlabs-key-input"
+                className="min-w-0 flex-1 rounded-xl border border-digi-lavdark bg-digi-lav/30 px-3 py-2 text-sm font-semibold text-digi-ink focus:border-digi-purple focus:outline-none"
+              />
+              <button
+                onClick={() => {
+                  const val = (document.getElementById('elevenlabs-key-input') as HTMLInputElement)?.value.trim();
+                  if (val) {
+                    localStorage.setItem('elevenlabs_api_key', val);
+                    alert('ElevenLabs API-key succesvol opgeslagen op dit apparaat!');
+                  } else {
+                    localStorage.removeItem('elevenlabs_api_key');
+                    alert('ElevenLabs API-key verwijderd.');
+                  }
+                }}
+                className="rounded-xl bg-digi-purple px-4 py-2 text-sm font-extrabold text-white transition-transform active:scale-95"
+              >
+                Opslaan
+              </button>
+            </div>
+          </div>
+
           <div className="mt-6 flex flex-col gap-3">
             <button
               onClick={() => {
