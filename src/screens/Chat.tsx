@@ -13,8 +13,6 @@ interface Props {
   gaNaar: (s: Screen) => void;
 }
 
-
-
 export function Chat({ gaNaar }: Props) {
   const [berichten, setBerichten] = useState<ChatMessage[]>([
     {van: 'digi', tekst: OPENING.tekst},
@@ -40,7 +38,9 @@ export function Chat({ gaNaar }: Props) {
       const wanneer = vertraging;
       setTimeout(() => {
         setBerichten((prev) => [...prev, {van: 'digi', tekst}]);
-        if (nieuweSprite) setSprite(nieuweSprite);
+        if (nieuweSprite) {
+          setSprite(nieuweSprite);
+        }
         if (i === teksten.length - 1) {
           setTyping(false);
           if (nieuweChips) setChips(nieuweChips);
