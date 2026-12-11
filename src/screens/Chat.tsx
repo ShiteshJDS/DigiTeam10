@@ -34,6 +34,82 @@ const MOOD_COLORS: Record<MoodId, string> = {
   slaperig: '#B9A7FF',
 };
 
+function detecteerMood(gebruikerTekst: string, digiTekst: string = ''): MoodId {
+  const u = gebruikerTekst.toLowerCase();
+  const d = digiTekst.toLowerCase();
+  const alles = `${u} ${d}`;
+
+  // 1. Verdrietig / somber / pijn
+  if (
+    /(verdrietig|huilen|huil|somber|depri|eenzaam|alleen|pijn|rot|kut|klote|teleurgesteld|mis |gemis|zwaar|moeilijk|niet meer)/.test(
+      alles,
+    )
+  ) {
+    return 'verdrietig';
+  }
+
+  // 2. Boos / geïrriteerd / gefrustreerd
+  if (
+    /(boos|kwaad|woedend|irritant|geïrriteerd|geirriteerd|frustratie|gefrustreerd|haat|oneerlijk|ruzie|stom|pisnijdig)/.test(
+      alles,
+    )
+  ) {
+    return 'boos';
+  }
+
+  // 3. Bang / gestrest / zenuwachtig / paniek
+  if (
+    /(bang|angst|angstig|zenuwachtig|spanning|gespannen|stress|gestrest|paniek|onzeker|eng|twijfel|pieker|overweldigd)/.test(
+      alles,
+    )
+  ) {
+    return 'bang';
+  }
+
+  // 4. Slaperig / moe / uitgeput
+  if (
+    /(moe|slaperig|slaap|uitgeput|geen energie|futloos|kapot|wakker|laat|bed|gaap)/.test(
+      alles,
+    )
+  ) {
+    return 'slaperig';
+  }
+
+  // 5. Opgewonden / enthousiast / hype
+  if (
+    /(opgewonden|enthousiast|zin in|vet|gaaf|geweldig|super|wauw|wow|yes|yeah|feest|trots|gelukt|geslaagd|omg)/.test(
+      alles,
+    )
+  ) {
+    return 'opgewonden';
+  }
+
+  // 6. Blij / vrolijk / dankbaar
+  if (
+    /(blij|vrolijk|fijn|leuk|gelukkig|top|lekker|goed|dankbaar|lachen|haha|gezellig|mooi|lief)/.test(
+      alles,
+    )
+  ) {
+    return 'blij';
+  }
+
+  // 7. Rustig / ademhalen / ontspannen
+  if (
+    /(rustig|kalm|adem|ontspan|ontspannen|chill|relax|even pauze|stil|veilig)/.test(
+      alles,
+    )
+  ) {
+    return 'rustig';
+  }
+
+  // 8. Nieuwsgierig (als Digi een open vraag stelt of gebruiker iets vraagt)
+  if (d.includes('?') || u.includes('?') || /(benieuwd|vertel|hoe|waarom|wat vind|leg uit)/.test(alles)) {
+    return 'nieuwsgierig';
+  }
+
+  return 'nieuwsgierig';
+}
+
 interface Props {
   gaNaar: (s: Screen) => void;
   mood?: MoodId;
@@ -96,6 +172,12 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
     setIsLoadingAudio(false);
   };
 
+  const pasMoodAan = (nieuwMood: MoodId) => {
+    setCurrentMood(nieuwMood);
+    setHeeftCustomMood(true);
+    onMoodChange?.(nieuwMood);
+  };
+
   const startTypewriter = (text: string, onComplete?: () => void) => {
     if (typewriterTimeoutRef.current) {
       window.clearTimeout(typewriterTimeoutRef.current);
@@ -148,9 +230,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
     setChips([]);
     setIsThinking(false);
     if (nieuwMood) {
-      setCurrentMood(nieuwMood);
-      setHeeftCustomMood(true);
-      onMoodChange?.(nieuwMood);
+      pasMoodAan(nieuwMood);
     }
     let delay = 0;
     teksten.forEach((tekst, i) => {
@@ -180,9 +260,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
   };
 
   const kiesMood = (m: MoodId) => {
-    setCurrentMood(m);
-    setHeeftCustomMood(true);
-    onMoodChange?.(m);
+    pasMoodAan(m);
     const reactie = MOOD_THEMES[m].reactie;
     setBerichten((prev) => [...prev, { van: 'digi', tekst: reactie }]);
     setCurrentText(reactie);
@@ -311,6 +389,10 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
     setBerichten((prev) => [...prev, { van: 'jij', tekst: origineleTekst }]);
     toonUserPil(origineleTekst);
     setInvoer('');
+
+    // Reageer direct al met Digi's gezicht & achtergrond op de emotie van het bericht van de gebruiker
+    const voorlopigeMood = detecteerMood(origineleTekst);
+    pasMoodAan(voorlopigeMood);
 
     if (schoon === 'toon hulplijnen') {
       window.setTimeout(() => gaNaar('hulp'), 400);
@@ -453,7 +535,6 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
         '';
       const aiMode = localStorage.getItem('digi_ai_mode') || (opgeslagenGeminiKey ? 'gemini' : 'ollama');
 
-      // Gebruik direct de Google Gemini API als Gemini is gekozen of als er een key is ingevuld zonder lokale API_URL
       if (aiMode === 'gemini' || (opgeslagenGeminiKey && !API_URL)) {
         if (!opgeslagenGeminiKey) {
           throw new Error('Geen Google Gemini API-key gevonden. Vul deze eerst in bij Profiel.');
@@ -463,15 +544,15 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
 
         if (data.safety) {
           setCrisis(true);
-          setCurrentMood('rustig');
-          onMoodChange?.('rustig');
+          digiZegt([data.response], 'rustig');
+        } else {
+          // Kies mood op basis van combinatie van gebruikerstekst + Digi's antwoord
+          const passendeMood = detecteerMood(origineleTekst, data.response);
+          digiZegt([data.response], passendeMood);
         }
-
-        digiZegt([data.response], data.safety ? 'rustig' : 'nieuwsgierig');
         return;
       }
 
-      // Anders: lokale backend / Ollama
       if (!API_URL) {
         throw new Error(
           'Geen lokale server verbonden. Zet bij Profiel je AI-modus op Google Gemini API en vul je key in.',
@@ -496,11 +577,11 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
       }
       if (data.safety === true) {
         setCrisis(true);
-        setCurrentMood('rustig');
-        onMoodChange?.('rustig');
+        digiZegt([data.response], 'rustig');
+      } else {
+        const passendeMood = detecteerMood(origineleTekst, data.response);
+        digiZegt([data.response], passendeMood);
       }
-
-      digiZegt([data.response], data.safety ? 'rustig' : 'nieuwsgierig');
     } catch (error: any) {
       console.error('Fout bij het ophalen van Digi-antwoord:', error);
       const foutmelding =
@@ -600,7 +681,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
         </div>
       </div>
 
-      {/* Grote gecentreerde DigiSprite (standaard paarse pose_neutraal.png) */}
+      {/* Grote gecentreerde DigiSprite (verandert live mee met de gedetecteerde mood) */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-4">
         <DigiSprite
           src={!heeftCustomMood ? digiSprite('pose_neutraal.png') : undefined}
