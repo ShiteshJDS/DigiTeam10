@@ -1,117 +1,139 @@
 import { useState } from 'react';
 import { DigiSprite } from '@/components/DigiSprite';
-import { MOODS, moodById, suggestiesVoor } from '@/data/content';
+import { MOOD_THEMES } from '@/data/moodThemes';
+import type { MoodId } from '@/data/moodThemes';
+import { digiSprite } from '@/lib/assets';
 import { cn } from '@/lib/utils';
-import type { MoodId, Profile, Screen } from '@/types';
+import type { Profile, Screen } from '@/types';
 
 interface Props {
   profile: Profile;
   gaNaar: (s: Screen) => void;
-  startSuggestie: (id: string) => void;
+  startSuggestie?: (id: string) => void;
+  mood?: MoodId;
+  onMoodChange?: (m: MoodId) => void;
 }
 
-export function Mood({ profile, gaNaar, startSuggestie }: Props) {
-  const [gekozen, setGekozen] = useState<MoodId | null>(null);
-  const mood = gekozen ? moodById(gekozen) : null;
-  const tips = gekozen ? suggestiesVoor(gekozen, profile.hobbies, 2) : [];
+const MOOD_OPTIES: { id: MoodId; label: string; sprite: string }[] = [
+  { id: 'blij', label: 'Blij', sprite: 'blij.png' },
+  { id: 'nieuwsgierig', label: 'Nieuwsgierig', sprite: 'nieuwsgierig.png' },
+  { id: 'rustig', label: 'Rustig', sprite: 'rustig.png' },
+  { id: 'opgewonden', label: 'Opgewonden', sprite: 'opgewonden.png' },
+  { id: 'verdrietig', label: 'Verdrietig', sprite: 'verdrietig.png' },
+  { id: 'boos', label: 'Boos', sprite: 'boos.png' },
+  { id: 'bang', label: 'Bang', sprite: 'bang.png' },
+  { id: 'slaperig', label: 'Slaperig', sprite: 'slaperig.png' },
+];
 
-  if (!mood) {
-    return (
-      <div className="px-5 pb-28 pt-8">
-        <h1 className="text-center font-display text-2xl text-digi-deep">Hoe voel je je nu?</h1>
-        <p className="mx-auto mt-2 max-w-xs text-center text-sm font-semibold text-digi-ink/60">
-          Er is geen goed of fout antwoord. Kies wat het dichtstbij ligt.
-        </p>
-        <div className="mt-7 grid grid-cols-2 gap-3">
-          {MOODS.map((m, i) => (
-            <button
-              key={m.id}
-              onClick={() => setGekozen(m.id)}
-              className="group flex flex-col items-center rounded-3xl bg-white px-3 pb-4 pt-5 shadow-sm ring-1 ring-digi-lavdark transition-transform duration-150 hover:-translate-y-1 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
-              style={{ animationDelay: `${i * 40}ms` }}
-            >
-              <img
-                src={m.sprite}
-                alt=""
-                className="h-20 w-20 object-contain transition-transform duration-200 group-hover:scale-110"
-              />
-              <span className="mt-2 font-display text-base text-digi-deep">{m.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
+export function Mood({ gaNaar, mood = 'rustig', onMoodChange }: Props) {
+  const [gekozen, setGekozen] = useState<MoodId | null>(null);
+  const [hopTrigger, setHopTrigger] = useState(0);
+
+  const actieveMood = gekozen || mood;
+  const theme = MOOD_THEMES[actieveMood] || MOOD_THEMES.rustig;
+
+  const kiesMood = (m: MoodId) => {
+    setGekozen(m);
+    setHopTrigger((prev) => prev + 1);
+    onMoodChange?.(m);
+  };
 
   return (
-    <div className="px-5 pb-28 pt-8">
-      <button
-        onClick={() => setGekozen(null)}
-        className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-digi-ink/70 shadow-sm ring-1 ring-digi-lavdark transition-colors hover:text-digi-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
-      >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m15 6-6 6 6 6" />
-        </svg>
-        Andere mood
-      </button>
-
-      <div className="flex flex-col items-center text-center">
-        <DigiSprite src={mood.sprite} className="h-36 w-36" bounce />
-        <span
-          className="mt-3 rounded-full px-4 py-1.5 text-sm font-extrabold text-white"
-          style={{ backgroundColor: mood.kleur }}
-        >
-          {mood.label}
-        </span>
-      </div>
-
-      <div className="relative mt-5 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-digi-lavdark">
-        <div className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 bg-white" />
-        <p className="text-base font-bold leading-relaxed text-digi-ink">{mood.reactie}</p>
-        <p className="mt-1.5 text-sm font-semibold leading-relaxed text-digi-ink/65">{mood.vervolg}</p>
-      </div>
-
-      {tips.length > 0 && (
-        <div className="mt-5">
-          <h2 className="font-display text-lg text-digi-deep">Dit past bij je mood</h2>
-          <div className="mt-3 flex flex-col gap-3">
-            {tips.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => startSuggestie(t.id)}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-digi-lavdark transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
-              >
-                <div className="min-w-0">
-                  <span className="block font-display text-base text-digi-deep">{t.titel}</span>
-                  <span className="mt-0.5 block text-xs font-semibold text-digi-ink/55">
-                    ± {t.minuten} min · zonder scherm
-                  </span>
-                </div>
-                <span className="shrink-0 rounded-xl bg-digi-lav px-3 py-2 text-xs font-extrabold text-digi-purple">
-                  Start
-                </span>
-              </button>
-            ))}
-          </div>
+    <div
+      className="flex h-full min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 pt-5"
+      style={{ paddingBottom: 'calc(5.75rem + env(safe-area-inset-bottom))' }}
+    >
+      {/* Header met kleine Digi-preview */}
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold text-[#3B2A5C]">
+            Hoe voel je je nu?
+          </h1>
+          <p className="mt-0.5 text-xs font-semibold text-[#3B2A5C]/75">
+            Kies wat het dichtstbij ligt · geen goed of fout
+          </p>
         </div>
-      )}
 
-      <div className="mt-5 flex gap-3">
-        <button
-          onClick={() => gaNaar('chat')}
-          className="flex-1 rounded-2xl bg-digi-purple py-3.5 font-display text-base text-white shadow-[0_4px_0_#6a5acd] transition-transform duration-150 hover:brightness-105 active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-digi-purple"
-        >
-          Praat met Digi
-        </button>
-        <button
-          onClick={() => gaNaar('hulp')}
-          className={cn(
-            'flex-1 rounded-2xl bg-white py-3.5 font-display text-base text-digi-deep ring-1 ring-digi-lavdark transition-colors hover:bg-digi-lav',
-            'focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple',
-          )}
-        >
-          Ik zoek hulp
-        </button>
+        <div key={hopTrigger} className="shrink-0">
+          <DigiSprite
+            mood={actieveMood}
+            bounce={gekozen !== null}
+            float={gekozen === null}
+            className="h-20 w-20 object-contain"
+          />
+        </div>
+      </header>
+
+      {/* 8 grote tegels in 2 kolommen met eigen mood-gradient */}
+      <div className="my-4 grid grid-cols-2 gap-3">
+        {MOOD_OPTIES.map((m) => {
+          const mTheme = MOOD_THEMES[m.id];
+          const isSelected = gekozen === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => kiesMood(m.id)}
+              className={cn(
+                'group relative flex min-h-[96px] flex-col items-center justify-center rounded-[28px] border p-3 text-center shadow-sm transition-all duration-200 active:scale-95',
+                isSelected
+                  ? 'scale-[1.02] border-white ring-2 ring-[#3B2A5C]/30 shadow-md'
+                  : 'border-white/75 hover:-translate-y-0.5',
+              )}
+              style={{
+                background: `linear-gradient(135deg, ${mTheme.bg1}CC 0%, ${mTheme.bg2}CC 55%, ${mTheme.bg3}CC 100%)`,
+              }}
+            >
+              <img
+                src={digiSprite(m.sprite)}
+                alt={`Digi, voelt zich ${m.label.toLowerCase()}`}
+                className="h-14 w-14 object-contain transition-transform duration-200 group-hover:scale-110"
+              />
+              <span className="mt-1 font-display text-sm font-extrabold text-[#3B2A5C]">
+                {m.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Reactie van Digi + vervolgknoppen na keuze (of overslaan) */}
+      <div className="flex flex-col gap-2.5">
+        {gekozen ? (
+          <>
+            <div className="rounded-[28px] border border-white/80 bg-white/75 p-4 text-center shadow-sm backdrop-blur-md">
+              <p className="text-sm font-bold leading-relaxed text-[#3B2A5C]">
+                {theme.reactie}
+              </p>
+            </div>
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => gaNaar('chat')}
+                className="min-h-[48px] flex-1 rounded-full py-3 font-display text-sm font-extrabold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
+                style={{ backgroundColor: theme.accent }}
+              >
+                Praat erover
+              </button>
+              <button
+                type="button"
+                onClick={() => gaNaar('suggesties')}
+                className="min-h-[48px] flex-1 rounded-full border border-white/80 bg-white/80 py-3 font-display text-sm font-extrabold text-[#3B2A5C] shadow-sm backdrop-blur-md transition-all hover:bg-white active:scale-95"
+              >
+                Iets doen
+              </button>
+            </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => gaNaar('home')}
+            className="mx-auto min-h-[44px] rounded-full border border-white/70 bg-white/60 px-5 py-2 text-xs font-bold text-[#3B2A5C]/75 backdrop-blur-md transition-colors hover:bg-white/80"
+          >
+            Overslaan
+          </button>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { DigiSprite } from '@/components/DigiSprite';
-import {digiSprite} from "@/lib/assets";
+import { digiSprite } from '@/lib/assets';
 import { HOBBY_OPTIES } from '@/data/content';
 import { cn } from '@/lib/utils';
 
@@ -14,114 +14,161 @@ export function Onboarding({ klaar }: Props) {
   const [stap, setStap] = useState<Stap>('welkom');
   const [naam, setNaam] = useState('');
   const [hobbies, setHobbies] = useState<string[]>([]);
+  const [isSlaperig, setIsSlaperig] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlaperig(false), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleAnoniem = () => {
+    localStorage.setItem('digi_onboarded', 'true');
+    klaar('', [], false);
+  };
+
+  const handleMetProfiel = () => {
+    localStorage.setItem('digi_onboarded', 'true');
+    klaar(naam.trim() || 'vriend', hobbies, true);
+  };
 
   const toggleHobby = (h: string) =>
     setHobbies((prev) => (prev.includes(h) ? prev.filter((x) => x !== h) : [...prev, h]));
 
   return (
-    <div className="flex min-h-dvh flex-col bg-digi-lav">
-      {stap === 'welkom' && (
-        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-          <DigiSprite src={digiSprite('blij.png')} className="h-52 w-52" bounce />
-          <h1 className="mt-6 font-display text-4xl text-digi-deep">Digi</h1>
-          <p className="mt-3 text-lg font-semibold leading-relaxed text-digi-ink">
-            Jouw digitale maatje voor een gezondere balans.
-          </p>
-          <button
-            onClick={() => setStap('keuze')}
-            className="mt-10 w-full max-w-xs rounded-2xl bg-digi-purple py-4 font-display text-lg text-white shadow-[0_6px_0_#6a5acd] transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-digi-purple"
-          >
-            Laten we gaan!
-          </button>
-        </div>
-      )}
+    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-8">
+      <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/80 bg-white/75 p-7 shadow-[0_12px_40px_rgba(59,42,92,0.12)] backdrop-blur-md">
 
-      {stap === 'keuze' && (
-        <div className="flex flex-1 flex-col px-6 py-10">
-          <DigiSprite src={digiSprite('pose_zwaai.png')} className="mx-auto h-36 w-36" float />
-          <h2 className="mt-4 text-center font-display text-2xl text-digi-deep">
-            Hoe wil je starten?
-          </h2>
-          <p className="mx-auto mt-2 max-w-xs text-center text-sm font-medium leading-relaxed text-digi-ink/70">
-            Je hoeft geen account te maken. Zonder account bewaart Digi helemaal niets van jou.
-          </p>
-          <div className="mx-auto mt-8 flex w-full max-w-sm flex-col gap-4">
+        {stap === 'welkom' && (
+          <div className="flex flex-col items-center text-center">
             <button
-              onClick={() => klaar('', [], false)}
-              className="rounded-2xl bg-white p-5 text-left shadow-sm ring-1 ring-digi-lavdark transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
+              type="button"
+              onClick={() => setIsSlaperig(false)}
+              className="cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95"
+              title="Tik op Digi"
             >
-              <span className="block font-display text-lg text-digi-deep">Zonder account verder</span>
-              <span className="mt-1 block text-sm font-medium text-digi-ink/70">
-                Volledig anoniem. Sluit je de app, dan is alles weg.
-              </span>
+              <DigiSprite
+                src={digiSprite(isSlaperig ? 'slaperig.png' : 'blij.png')}
+                className="h-44 w-44"
+                bounce={!isSlaperig}
+              />
             </button>
+            <h1 className="mt-4 font-display text-3xl font-extrabold text-[#3B2A5C]">Hoi, ik ben Digi!</h1>
+            <p className="mt-3 text-base font-medium leading-relaxed text-[#3B2A5C]/85">
+              Ik ben een digitaal hulpmiddel, geen echt persoon. Ik denk graag met je mee en help je om even stil te staan bij hoe het met je gaat.
+            </p>
             <button
-              onClick={() => setStap('profiel')}
-              className="rounded-2xl bg-digi-purple p-5 text-left shadow-[0_4px_0_#6a5acd] transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-digi-purple"
+              type="button"
+              onClick={() => setStap('keuze')}
+              className="mt-8 min-h-[48px] w-full rounded-full bg-[#8B7CF6] px-6 py-3.5 font-display text-base font-bold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
             >
-              <span className="block font-display text-lg text-white">Maak een profiel</span>
-              <span className="mt-1 block text-sm font-medium text-white/85">
-                Alleen een naam en je hobby's — dan kan Digi beter meedenken.
-              </span>
+              Verder
             </button>
           </div>
-          <p className="mx-auto mt-auto max-w-xs pt-8 text-center text-xs font-medium leading-relaxed text-digi-ink/50">
-            Digi is een digitaal hulpmiddel, geen echt persoon. Bij serieuze problemen verwijst Digi je door naar mensen die je echt kunnen helpen.
-          </p>
-        </div>
-      )}
+        )}
 
-      {stap === 'profiel' && (
-        <div className="flex flex-1 flex-col px-6 py-10">
-          <DigiSprite src={digiSprite('nieuwsgierig.png')} className="mx-auto h-28 w-28" />
-          <h2 className="mt-4 text-center font-display text-2xl text-digi-deep">Leuk je te ontmoeten!</h2>
-          <label htmlFor="naam" className="mt-8 block text-sm font-bold text-digi-ink">
-            Hoe mag Digi je noemen?
-          </label>
-          <input
-            id="naam"
-            type="text"
-            value={naam}
-            onChange={(e) => setNaam(e.target.value)}
-            placeholder="Bijvoorbeeld: Alex"
-            maxLength={20}
-            className="mt-2 w-full rounded-2xl border-2 border-digi-lavdark bg-white px-4 py-3.5 text-base font-semibold text-digi-ink placeholder:text-digi-ink/35 focus:border-digi-purple focus:outline-none"
-          />
-          <span className="mt-6 block text-sm font-bold text-digi-ink">
-            Waar word je blij van? <span className="font-medium text-digi-ink/50">(optioneel)</span>
-          </span>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {HOBBY_OPTIES.map((h) => {
-              const aan = hobbies.includes(h);
-              return (
-                <button
-                  key={h}
-                  onClick={() => toggleHobby(h)}
-                  aria-pressed={aan}
-                  className={cn(
-                    'rounded-full px-4 py-2 text-sm font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple',
-                    aan
-                      ? 'bg-digi-purple text-white'
-                      : 'bg-white text-digi-ink/70 ring-1 ring-digi-lavdark hover:ring-digi-purple/50',
-                  )}
-                >
-                  {h}
-                </button>
-              );
-            })}
+        {stap === 'keuze' && (
+          <div className="flex flex-col items-center text-center">
+            <DigiSprite src={digiSprite('blij.png')} className="h-32 w-32" float />
+            <h2 className="mt-3 font-display text-2xl font-extrabold text-[#3B2A5C]">
+              Hoe wil je starten?
+            </h2>
+            <p className="mt-1.5 text-sm font-medium text-[#3B2A5C]/75">
+              Digitaal hulpmiddel · geen echt persoon
+            </p>
+
+            <div className="mt-6 flex w-full flex-col gap-3.5">
+              <button
+                type="button"
+                onClick={handleAnoniem}
+                className="min-h-[48px] w-full rounded-2xl border border-white/80 bg-white/85 p-4 text-left shadow-sm transition-all hover:bg-white active:scale-98"
+              >
+                <span className="block font-display text-lg font-bold text-[#3B2A5C]">Anoniem</span>
+                <span className="mt-0.5 block text-sm text-[#3B2A5C]/75">
+                  Direct starten zonder gegevens op te slaan.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStap('profiel')}
+                className="min-h-[48px] w-full rounded-2xl border border-white/80 bg-white/85 p-4 text-left shadow-sm transition-all hover:bg-white active:scale-98"
+              >
+                <span className="block font-display text-lg font-bold text-[#3B2A5C]">Met profiel</span>
+                <span className="mt-0.5 block text-sm text-[#3B2A5C]/75">
+                  Kies je naam en hobby's (blijft lokaal op jouw telefoon).
+                </span>
+              </button>
+            </div>
           </div>
-          <button
-            onClick={() => klaar(naam || 'vriend', hobbies, true)}
-            disabled={!naam.trim()}
-            className="mt-8 w-full rounded-2xl bg-digi-purple py-4 font-display text-lg text-white shadow-[0_6px_0_#6a5acd] transition-all duration-150 enabled:hover:brightness-105 enabled:active:translate-y-1 enabled:active:shadow-none disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-digi-purple"
-          >
-            Opslaan en starten
-          </button>
-          <p className="mt-4 text-center text-xs font-medium leading-relaxed text-digi-ink/50">
-            Je gegevens blijven op jouw telefoon. Je kunt ze altijd wissen via je profiel.
-          </p>
-        </div>
-      )}
+        )}
+
+        {stap === 'profiel' && (
+          <div className="flex flex-col text-left">
+            <div className="mx-auto">
+              <DigiSprite src={digiSprite('nieuwsgierig.png')} className="h-24 w-24" />
+            </div>
+            <h2 className="mt-2 text-center font-display text-2xl font-extrabold text-[#3B2A5C]">
+              Maak je profiel
+            </h2>
+
+            <label htmlFor="naam" className="mt-5 block text-sm font-bold text-[#3B2A5C]">
+              Hoe mag Digi je noemen?
+            </label>
+            <input
+              id="naam"
+              type="text"
+              value={naam}
+              onChange={(e) => setNaam(e.target.value)}
+              placeholder="Bijv. Alex"
+              maxLength={20}
+              className="mt-1.5 min-h-[44px] w-full rounded-2xl border border-white/90 bg-white/90 px-4 py-3 text-base font-semibold text-[#3B2A5C] placeholder:text-[#3B2A5C]/40 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6]"
+            />
+
+            <span className="mt-5 block text-sm font-bold text-[#3B2A5C]">
+              Waar word je blij van? <span className="font-normal text-[#3B2A5C]/60">(optioneel)</span>
+            </span>
+            <div className="mt-2 flex max-h-36 flex-wrap gap-2 overflow-y-auto pr-1">
+              {HOBBY_OPTIES.map((h) => {
+                const aan = hobbies.includes(h);
+                return (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => toggleHobby(h)}
+                    aria-pressed={aan}
+                    className={cn(
+                      'min-h-[36px] rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors',
+                      aan
+                        ? 'bg-[#8B7CF6] text-white shadow-sm'
+                        : 'border border-white/80 bg-white/75 text-[#3B2A5C]/80 hover:bg-white',
+                    )}
+                  >
+                    {h}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-7 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setStap('keuze')}
+                className="min-h-[48px] rounded-full border border-white/80 bg-white/80 px-5 py-3 font-display text-base font-bold text-[#3B2A5C]/80 hover:bg-white"
+              >
+                Terug
+              </button>
+              <button
+                type="button"
+                onClick={handleMetProfiel}
+                className="min-h-[48px] flex-1 rounded-full bg-[#8B7CF6] py-3 font-display text-base font-bold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
+              >
+                Starten
+              </button>
+            </div>
+          </div>
+        )}
+
+      </div>
     </div>
   );
 }

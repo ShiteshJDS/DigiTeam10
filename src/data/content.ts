@@ -174,13 +174,6 @@ export const HULP: HelpResource[] = [
     kleur: '#7fd9a8',
   },
   {
-    naam: '113 Zelfmoordpreventie',
-    omschrijving: 'Als je gedachten hebt over zelfdoding, of je maakt je zorgen om iemand.',
-    detail: '24/7 bereikbaar, anoniem en gratis. Praten helpt.',
-    actie: { label: 'Bel 0800-0113', href: 'tel:08000113' },
-    kleur: '#f48fb1',
-  },
-  {
     naam: 'De Luisterlijn',
     omschrijving: 'Voor een luisterend oor, dag en nacht. Over grote en kleine dingen.',
     detail: '24/7 bereikbaar via telefoon, chat en e-mail.',
@@ -193,6 +186,13 @@ export const HULP: HelpResource[] = [
     detail: 'Digi kan je helpen om het gesprek te oefenen voordat je het voert.',
     actie: { label: 'Oefen met Digi', href: '#chat' },
     kleur: '#f5c26b',
+  },
+  {
+    naam: '113 Zelfmoordpreventie',
+    omschrijving: 'Als je gedachten hebt over zelfdoding, of je maakt je zorgen om iemand.',
+    detail: '24/7 bereikbaar, anoniem en gratis. Praten helpt.',
+    actie: { label: 'Bel 0800-0113', href: 'tel:08000113' },
+    kleur: '#f48fb1',
   },
   {
     naam: '112 — acuut gevaar',

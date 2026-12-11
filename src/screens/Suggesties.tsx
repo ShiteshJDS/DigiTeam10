@@ -1,94 +1,77 @@
 import { useMemo, useState } from 'react';
 import { ActivityIcon } from '@/components/ActivityIcon';
 import { DigiSprite } from '@/components/DigiSprite';
-import { ACTIVITEITEN, HOBBY_OPTIES } from '@/data/content';
-import { cn } from '@/lib/utils';
+import { ACTIVITIES, getActivitiesForMood } from '@/data/activities';
+import { MOOD_THEMES } from '@/data/moodThemes';
+import type { MoodId } from '@/data/moodThemes';
+import { digiSprite } from '@/lib/assets';
 import type { Profile } from '@/types';
-import {digiSprite} from "@/lib/assets";
 
 interface Props {
   profile: Profile;
   actiefId: string | null;
   setActiefId: (id: string | null) => void;
+  mood?: MoodId;
 }
 
-type Fase = 'lijst' | 'bezig' | 'klaar';
+export function Suggesties({ actiefId, setActiefId, mood = 'rustig' }: Props) {
+  const [pauzeScherm, setPauzeScherm] = useState<boolean>(Boolean(actiefId));
+  const theme = MOOD_THEMES[mood] || MOOD_THEMES.rustig;
 
-export function Suggesties({ profile, actiefId, setActiefId }: Props) {
-  const [filter, setFilter] = useState<string>('alles');
-  const [fase, setFase] = useState<Fase>(actiefId ? 'bezig' : 'lijst');
-
-  const activiteit = useMemo(
-    () => ACTIVITEITEN.find((a) => a.id === actiefId) ?? null,
-    [actiefId],
+  const moodActiviteiten = useMemo(() => getActivitiesForMood(mood), [mood]);
+  const hoofdSuggestie = moodActiviteiten[0] || ACTIVITIES[0];
+  const andereIdeeen = useMemo(
+    () => ACTIVITIES.filter((a) => a.id !== hoofdSuggestie.id),
+    [hoofdSuggestie.id],
   );
 
-  const lijst = useMemo(() => {
-    if (filter === 'alles') {
-      // hobby's van de gebruiker eerst
-      return [...ACTIVITEITEN].sort((a, b) => {
-        const score = (x: (typeof ACTIVITEITEN)[number]) =>
-          x.hobby.filter((h) => profile.hobbies.includes(h)).length;
-        return score(b) - score(a);
-      });
-    }
-    return ACTIVITEITEN.filter((a) => a.hobby.includes(filter));
-  }, [filter, profile.hobbies]);
+  const gekozenActiviteit = useMemo(
+    () => ACTIVITIES.find((a) => a.id === actiefId) || hoofdSuggestie,
+    [actiefId, hoofdSuggestie],
+  );
 
-  const start = (id: string) => {
+  const startActiviteit = (id: string) => {
     setActiefId(id);
-    setFase('bezig');
+    setPauzeScherm(true);
   };
 
-  const stop = () => {
+  const terugNaarLijst = () => {
     setActiefId(null);
-    setFase('lijst');
+    setPauzeScherm(false);
   };
 
-  if (fase === 'bezig' && activiteit) {
+  // Rustig scherm: "Leg je telefoon even weg, ik ben er straks weer" (Digi zwaait)
+  if (pauzeScherm) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center px-8 pb-28 pt-8 text-center">
-        <DigiSprite src={digiSprite('slaperig.png')} className="h-40 w-40" float />
-        <h1 className="mt-6 font-display text-2xl text-digi-deep">{activiteit.titel}</h1>
-        <p className="mt-3 max-w-xs text-base font-semibold leading-relaxed text-digi-ink/70">
-          Lekker bezig! Leg je telefoon nu gerust weg — ik wacht hier. Neem ongeveer{' '}
-          <strong className="text-digi-deep">{activiteit.minuten} minuten</strong> de tijd.
-        </p>
-        <div className="mt-8 flex w-full max-w-xs flex-col gap-3">
-          <button
-            onClick={() => setFase('klaar')}
-            className="w-full rounded-2xl bg-digi-mint py-4 font-display text-lg text-digi-ink shadow-[0_5px_0_#4caf7d] transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-digi-mint"
+      <div
+        className="flex h-full min-h-0 flex-1 flex-col items-center justify-center px-6 text-center"
+        style={{ paddingBottom: 'calc(5.75rem + env(safe-area-inset-bottom))' }}
+      >
+        <div className="w-full max-w-sm rounded-[28px] border border-white/80 bg-white/75 p-7 shadow-[0_12px_36px_rgba(59,42,92,0.10)] backdrop-blur-md">
+          <DigiSprite
+            src={digiSprite('pose_zwaai.png')}
+            className="mx-auto h-40 w-40 object-contain"
+            float
+          />
+          <span
+            className="mt-3 inline-block rounded-full px-3.5 py-1 text-xs font-extrabold text-white"
+            style={{ backgroundColor: theme.accent }}
           >
-            Klaar!
-          </button>
-          <button
-            onClick={stop}
-            className="w-full rounded-2xl bg-white py-3.5 font-display text-base text-digi-deep ring-1 ring-digi-lavdark transition-colors hover:bg-digi-lav focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
-          >
-            Toch stoppen
-          </button>
-        </div>
-      </div>
-    );
-  }
+            {gekozenActiviteit.titel} · ± {gekozenActiviteit.minuten} min
+          </span>
+          <h1 className="mt-4 font-display text-2xl font-extrabold leading-snug text-[#3B2A5C]">
+            Leg je telefoon even weg, ik ben er straks weer
+          </h1>
+          <p className="mt-2.5 text-sm font-medium leading-relaxed text-[#3B2A5C]/80">
+            {gekozenActiviteit.beschrijving}
+          </p>
 
-  if (fase === 'klaar') {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center px-8 pb-28 pt-8 text-center">
-        <DigiSprite src={digiSprite('opgewonden.png')} className="h-44 w-44" bounce />
-        <h1 className="mt-6 font-display text-2xl text-digi-deep">Toppie!</h1>
-        <p className="mt-3 max-w-xs text-base font-semibold leading-relaxed text-digi-ink/70">
-          Je hebt even iets gedaan zonder scherm. Geen punten, geen streak — gewoon fijn voor jou.
-          Hoe voelt dat?
-        </p>
-        <div className="mt-8 flex w-full max-w-xs flex-col gap-3">
           <button
-            onClick={() => {
-              stop();
-            }}
-            className="w-full rounded-2xl bg-digi-purple py-4 font-display text-lg text-white shadow-[0_5px_0_#6a5acd] transition-transform duration-150 hover:brightness-105 active:translate-y-1 active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-digi-purple"
+            type="button"
+            onClick={terugNaarLijst}
+            className="mt-7 min-h-[48px] w-full rounded-full border border-white/80 bg-white/85 px-6 py-3 font-display text-base font-extrabold text-[#3B2A5C] shadow-sm transition-all hover:bg-white active:scale-95"
           >
-            Nog een idee
+            Ik ben weer terug
           </button>
         </div>
       </div>
@@ -96,78 +79,103 @@ export function Suggesties({ profile, actiefId, setActiefId }: Props) {
   }
 
   return (
-    <div className="px-5 pb-28 pt-8">
-      <h1 className="font-display text-2xl text-digi-deep">Iets leuks om te doen</h1>
-      <p className="mt-1.5 text-sm font-semibold text-digi-ink/60">
-        Allemaal offline. Kies wat bij je past — niet om iets te moeten, maar omdat het lekker is.
-      </p>
-
-      <div className="scrollbar-none -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Filter op hobby">
-        {['alles', ...HOBBY_OPTIES.filter((h) => ACTIVITEITEN.some((a) => a.hobby.includes(h)))].map(
-          (h) => (
-            <button
-              key={h}
-              onClick={() => setFilter(h)}
-              aria-pressed={filter === h}
-              className={cn(
-                'shrink-0 rounded-full px-4 py-2 text-sm font-bold capitalize transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple',
-                filter === h
-                  ? 'bg-digi-purple text-white'
-                  : 'bg-white text-digi-ink/65 ring-1 ring-digi-lavdark hover:ring-digi-purple/50',
-              )}
-            >
-              {h}
-            </button>
-          ),
-        )}
-      </div>
-
-      <div className="mt-5 flex flex-col gap-3">
-        {lijst.map((a) => {
-          const matcht = a.hobby.some((h) => profile.hobbies.includes(h));
-          return (
-            <article
-              key={a.id}
-              className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-digi-lavdark"
-            >
-              <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-digi-lav text-digi-purple">
-                  <ActivityIcon naam={a.icoon} className="h-7 w-7" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-base text-digi-deep">{a.titel}</h2>
-                    {matcht && (
-                      <span className="rounded-full bg-digi-mint/25 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-digi-ink/70">
-                        Past bij jou
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm font-medium leading-relaxed text-digi-ink/65">
-                    {a.beschrijving}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="text-xs font-extrabold text-digi-ink/50">
-                  ± {a.minuten} minuten
-                </span>
-                <button
-                  onClick={() => start(a.id)}
-                  className="rounded-xl bg-digi-purple px-5 py-2.5 text-sm font-extrabold text-white transition-transform duration-150 hover:brightness-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-digi-purple"
-                >
-                  Laten we gaan!
-                </button>
-              </div>
-            </article>
-          );
-        })}
-        {lijst.length === 0 && (
-          <p className="mt-8 text-center text-sm font-semibold text-digi-ink/50">
-            Hier heb ik nog geen idee voor — kies een andere hobby.
+    <div
+      className="flex h-full min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 pt-5"
+      style={{ paddingBottom: 'calc(5.75rem + env(safe-area-inset-bottom))' }}
+    >
+      {/* Header met kleine Digi */}
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold text-[#3B2A5C]">
+            Even iets doen
+          </h1>
+          <p className="mt-0.5 text-xs font-semibold text-[#3B2A5C]/75">
+            Offline ideeën passend bij hoe je je voelt
           </p>
-        )}
-      </div>
+        </div>
+        <DigiSprite mood={mood} float className="h-16 w-16 shrink-0 object-contain" />
+      </header>
+
+      {/* Grote suggestiekaart bovenaan voor de huidige mood */}
+      <section className="mt-4 rounded-[28px] border border-white/85 bg-white/75 p-5 shadow-[0_10px_30px_rgba(59,42,92,0.10)] backdrop-blur-md">
+        <div className="flex items-center justify-between">
+          <span
+            className="rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white"
+            style={{ backgroundColor: theme.accent }}
+          >
+            Past bij jouw mood · {theme.label}
+          </span>
+          <span className="text-xs font-bold text-[#3B2A5C]/65">
+            ± {hoofdSuggestie.minuten} min
+          </span>
+        </div>
+
+        <div className="mt-4 flex items-start gap-3.5">
+          <div
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+            style={{ backgroundColor: theme.accent }}
+          >
+            <ActivityIcon naam={hoofdSuggestie.icoon} className="h-6 w-6" />
+          </div>
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-[#3B2A5C]">
+              {hoofdSuggestie.titel}
+            </h2>
+            <p className="mt-1 text-sm font-medium leading-relaxed text-[#3B2A5C]/80">
+              {hoofdSuggestie.beschrijving}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => startActiviteit(hoofdSuggestie.id)}
+          className="mt-5 min-h-[48px] w-full rounded-full py-3 font-display text-base font-extrabold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
+          style={{ backgroundColor: theme.accent }}
+        >
+          Ik ga dit doen
+        </button>
+      </section>
+
+      {/* Horizontaal swipebare kaarten: Andere ideeën */}
+      <section className="mt-5">
+        <h2 className="font-display text-base font-extrabold text-[#3B2A5C]">
+          Andere ideeën
+        </h2>
+        <div className="scrollbar-none -mx-5 mt-2.5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2">
+          {andereIdeeen.map((item) => (
+            <article
+              key={item.id}
+              className="flex w-64 shrink-0 snap-start flex-col justify-between rounded-[28px] border border-white/80 bg-white/75 p-4 shadow-sm backdrop-blur-md"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#3B2A5C]/10 text-[#3B2A5C]">
+                    <ActivityIcon naam={item.icoon} className="h-5 w-5" />
+                  </div>
+                  <span className="text-xs font-bold text-[#3B2A5C]/60">
+                    ± {item.minuten} min
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-base font-extrabold text-[#3B2A5C]">
+                  {item.titel}
+                </h3>
+                <p className="mt-1 text-xs font-medium leading-relaxed text-[#3B2A5C]/75">
+                  {item.beschrijving}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => startActiviteit(item.id)}
+                className="mt-4 min-h-[44px] w-full rounded-full border border-white/80 bg-white/85 py-2 text-xs font-extrabold text-[#3B2A5C] transition-colors hover:bg-white active:scale-95"
+              >
+                Ik ga dit doen
+              </button>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

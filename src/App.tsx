@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react';
 import { BottomNav } from '@/components/BottomNav';
+import { AgeGate } from '@/components/AgeGate';
+import { MoodBackground } from '@/components/MoodBackground';
+import type { MoodId } from '@/data/moodThemes';
 import { useProfile } from '@/hooks/useProfile';
 import { Chat } from '@/screens/Chat';
 import { Home } from '@/screens/Home';
@@ -11,9 +14,15 @@ import { Suggesties } from '@/screens/Suggesties';
 import type { Screen } from '@/types';
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('onboarding');
-  const [onboarded, setOnboarded] = useState(false);
+  const [verified, setVerified] = useState(
+    () => localStorage.getItem('digi_age_verified') === 'true',
+  );
+  const [onboarded, setOnboarded] = useState(
+    () => localStorage.getItem('digi_onboarded') === 'true',
+  );
+  const [screen, setScreen] = useState<Screen>('home');
   const [actiefId, setActiefId] = useState<string | null>(null);
+  const [mood, setMood] = useState<MoodId>('rustig');
   const { profile, opslaan, wissen } = useProfile();
 
   const gaNaar = useCallback((s: Screen) => setScreen(s), []);
@@ -26,32 +35,64 @@ export default function App() {
   const onboardingKlaar = useCallback(
     (naam: string, hobbies: string[], metAccount: boolean) => {
       if (metAccount) opslaan(naam, hobbies);
+      localStorage.setItem('digi_onboarded', 'true');
       setOnboarded(true);
       setScreen('home');
     },
     [opslaan],
   );
 
-  const toonNav = onboarded && screen !== 'onboarding';
+  const toonNav = verified && onboarded && screen !== 'onboarding';
 
   return (
-    <div className="min-h-dvh bg-digi-lavdark/40 sm:flex sm:items-center sm:justify-center sm:py-6">
+    <div className="relative h-[100dvh] min-h-[100dvh] w-full overflow-hidden sm:flex sm:items-center sm:justify-center">
+      <MoodBackground
+        mood={screen === 'hulp' ? 'rustig' : mood}
+        disableParticles={screen === 'hulp'}
+      />
+
+      {/* 1. Leeftijdsverificatie 13+ eerst */}
+      {!verified && <AgeGate onVerified={() => setVerified(true)} />}
+
       {/* Telefoon-frame op desktop, fullscreen op mobiel */}
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col overflow-hidden bg-digi-lav font-sans text-digi-ink sm:min-h-[min(860px,94dvh)] sm:rounded-[2.5rem] sm:shadow-2xl sm:ring-8 sm:ring-digi-ink/90">
-        <main className="relative flex-1">
-          {screen === 'onboarding' && <Onboarding klaar={onboardingKlaar} />}
-          {screen === 'home' && (
-            <Home profile={profile} gaNaar={gaNaar} startSuggestie={startSuggestie} />
+      <div className="relative mx-auto flex h-[100dvh] w-full max-w-md flex-col overflow-hidden font-sans text-digi-ink sm:h-[min(860px,94dvh)] sm:rounded-[2.5rem] sm:shadow-2xl sm:ring-8 sm:ring-digi-ink/80">
+        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          {!verified ? null : !onboarded || screen === 'onboarding' ? (
+            <Onboarding klaar={onboardingKlaar} />
+          ) : (
+            <>
+              {screen === 'home' && (
+                <Home
+                  profile={profile}
+                  gaNaar={gaNaar}
+                  startSuggestie={startSuggestie}
+                  mood={mood}
+                />
+              )}
+              {screen === 'mood' && (
+                <Mood
+                  profile={profile}
+                  gaNaar={gaNaar}
+                  startSuggestie={startSuggestie}
+                  mood={mood}
+                  onMoodChange={setMood}
+                />
+              )}
+              {screen === 'suggesties' && (
+                <Suggesties
+                  profile={profile}
+                  actiefId={actiefId}
+                  setActiefId={setActiefId}
+                  mood={mood}
+                />
+              )}
+              {screen === 'chat' && <Chat gaNaar={gaNaar} mood={mood} onMoodChange={setMood} />}
+              {screen === 'hulp' && <Hulp gaNaar={gaNaar} />}
+              {screen === 'profiel' && (
+                <Profiel profile={profile} opslaan={opslaan} wissen={wissen} />
+              )}
+            </>
           )}
-          {screen === 'mood' && (
-            <Mood profile={profile} gaNaar={gaNaar} startSuggestie={startSuggestie} />
-          )}
-          {screen === 'suggesties' && (
-            <Suggesties profile={profile} actiefId={actiefId} setActiefId={setActiefId} />
-          )}
-          {screen === 'chat' && <Chat gaNaar={gaNaar} />}
-          {screen === 'hulp' && <Hulp gaNaar={gaNaar} />}
-          {screen === 'profiel' && <Profiel profile={profile} opslaan={opslaan} wissen={wissen} />}
         </main>
         {toonNav && <BottomNav actief={screen} gaNaar={gaNaar} />}
       </div>
