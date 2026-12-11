@@ -16,7 +16,6 @@ const ACCESSOIRES = [
   { id: 'pet', label: 'Pet', sprite: 'pose_pet.png', note: '' },
   { id: 'koptelefoon', label: 'Koptelefoon', sprite: 'pose_koptelefoon.png', note: '' },
   { id: 'rugzak', label: 'Rugzak', sprite: 'pose_rugzak.png', note: '' },
-  // TODO: Voeg sjaal- en kroon-illustraties toe zodra deze in /public/digi staan
   { id: 'sjaal', label: 'Sjaal', sprite: 'pose_neutraal.png', note: 'Binnenkort beschikbaar' },
   { id: 'kroon', label: 'Kroon', sprite: 'pose_blij2.png', note: 'Binnenkort beschikbaar' },
 ];
@@ -42,7 +41,24 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
   const [herinneringType, setHerinneringType] = useState<'ochtend' | 'avond'>('ochtend');
   const [herinneringTijd, setHerinneringTijd] = useState('08:30');
 
+  // AI & ElevenLabs (Rachel) instellingen
+  const [aiMode, setAiMode] = useState<'ollama' | 'gemini'>(
+    () => (localStorage.getItem('digi_ai_mode') as 'ollama' | 'gemini') || 'ollama',
+  );
+  const [geminiKey, setGeminiKey] = useState(
+    () => localStorage.getItem('gemini_api_key') || '',
+  );
+  const [elevenLabsKey, setElevenLabsKey] = useState(
+    () => localStorage.getItem('elevenlabs_api_key') || '',
+  );
+  const [statusMelding, setStatusMelding] = useState<string | null>(null);
+
   const huidigAcc = ACCESSOIRES[accIndex];
+
+  const toonStatus = (tekst: string) => {
+    setStatusMelding(tekst);
+    window.setTimeout(() => setStatusMelding(null), 2500);
+  };
 
   const wisselAccessoire = (richting: -1 | 1) => {
     const nieuwIdx = (accIndex + richting + ACCESSOIRES.length) % ACCESSOIRES.length;
@@ -53,11 +69,39 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
   const toggleHobby = (h: string) =>
     setHobbies((prev) => (prev.includes(h) ? prev.filter((x) => x !== h) : [...prev, h]));
 
+  const slaGeminiOp = () => {
+    const schoon = geminiKey.trim();
+    if (schoon) {
+      localStorage.setItem('gemini_api_key', schoon);
+      toonStatus('Google Gemini API-key opgeslagen!');
+    } else {
+      localStorage.removeItem('gemini_api_key');
+      toonStatus('Google Gemini API-key verwijderd.');
+    }
+  };
+
+  const slaElevenLabsOp = () => {
+    const schoon = elevenLabsKey.trim();
+    if (schoon) {
+      localStorage.setItem('elevenlabs_api_key', schoon);
+      toonStatus('ElevenLabs API-key (Rachel stem) opgeslagen!');
+    } else {
+      localStorage.removeItem('elevenlabs_api_key');
+      toonStatus('ElevenLabs API-key verwijderd.');
+    }
+  };
+
   return (
     <div
       className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-5"
       style={{ paddingBottom: 'calc(5.75rem + env(safe-area-inset-bottom))' }}
     >
+      {statusMelding && (
+        <div className="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-2.5 text-center text-xs font-extrabold text-emerald-900 shadow-sm">
+          {statusMelding}
+        </div>
+      )}
+
       {/* Grote live Digi-preview met accessoire-kiezer */}
       <section className="flex flex-col items-center rounded-[28px] border border-white/80 bg-white/75 p-5 text-center shadow-sm backdrop-blur-md">
         <div className="flex w-full items-center justify-between gap-2">
@@ -65,7 +109,7 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
             type="button"
             onClick={() => wisselAccessoire(-1)}
             aria-label="Vorig accessoire"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/85 text-[#3B2A5C] shadow-sm hover:bg-white active:scale-90"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/85 text-lg font-extrabold text-[#3B2A5C] shadow-sm hover:bg-white active:scale-90"
           >
             ‹
           </button>
@@ -90,7 +134,7 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
             type="button"
             onClick={() => wisselAccessoire(1)}
             aria-label="Volgend accessoire"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/85 text-[#3B2A5C] shadow-sm hover:bg-white active:scale-90"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/85 text-lg font-extrabold text-[#3B2A5C] shadow-sm hover:bg-white active:scale-90"
           >
             ›
           </button>
@@ -111,7 +155,7 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
               setHobbies(profile.hobbies);
               setBewerken(true);
             }}
-            className="mt-4 min-h-[44px] rounded-full bg-[var(--accent,#8B7CF6)] px-5 py-2 text-xs font-extrabold text-white shadow-sm transition-all hover:brightness-105 active:scale-95"
+            className="mt-4 min-h-[44px] rounded-full bg-[#8B7CF6] px-6 py-2.5 text-xs font-extrabold text-white shadow-sm transition-all hover:brightness-105 active:scale-95"
           >
             {profile.heeftAccount ? 'Naam & hobby’s aanpassen' : 'Profiel instellen'}
           </button>
@@ -170,6 +214,100 @@ export function Profiel({ profile, opslaan, wissen }: Props) {
             </div>
           </div>
         )}
+      </section>
+
+      {/* AI Koppeling (Gemini API) & ElevenLabs Stem (Rachel) */}
+      <section className="mt-4 rounded-[28px] border border-white/80 bg-white/75 p-5 shadow-sm backdrop-blur-md">
+        <h2 className="font-display text-base font-extrabold text-[#3B2A5C]">
+          AI & Stem instellingen
+        </h2>
+        <p className="mt-1 text-xs font-medium text-[#3B2A5C]/75">
+          Koppel je eigen Google Gemini API-key en ElevenLabs API-key (stem: Rachel). Sleutels blijven lokaal op dit apparaat.
+        </p>
+
+        {/* AI Modus schakelaar */}
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setAiMode('ollama');
+              localStorage.setItem('digi_ai_mode', 'ollama');
+              toonStatus('AI-modus gezet op Lokaal (Ollama)');
+            }}
+            className={cn(
+              'min-h-[40px] flex-1 rounded-full text-xs font-extrabold transition-all',
+              aiMode === 'ollama'
+                ? 'bg-[#8B7CF6] text-white shadow-sm'
+                : 'bg-white/80 text-[#3B2A5C] hover:bg-white',
+            )}
+          >
+            Lokaal (Ollama)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAiMode('gemini');
+              localStorage.setItem('digi_ai_mode', 'gemini');
+              toonStatus('AI-modus gezet op Google Gemini API');
+            }}
+            className={cn(
+              'min-h-[40px] flex-1 rounded-full text-xs font-extrabold transition-all',
+              aiMode === 'gemini'
+                ? 'bg-[#8B7CF6] text-white shadow-sm'
+                : 'bg-white/80 text-[#3B2A5C] hover:bg-white',
+            )}
+          >
+            Google Gemini API
+          </button>
+        </div>
+
+        {/* Google Gemini API-key veld */}
+        <div className="mt-3.5">
+          <label htmlFor="gemini-key-input" className="block text-xs font-bold text-[#3B2A5C]">
+            Google Gemini API-key
+          </label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="gemini-key-input"
+              type="password"
+              placeholder="AIzaSy..."
+              value={geminiKey}
+              onChange={(e) => setGeminiKey(e.target.value)}
+              className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-white/90 bg-white/90 px-3.5 py-2 text-xs font-semibold text-[#3B2A5C] placeholder:text-[#3B2A5C]/40 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={slaGeminiOp}
+              className="min-h-[44px] shrink-0 rounded-full bg-[#8B7CF6] px-4 py-2 text-xs font-extrabold text-white shadow-sm active:scale-95"
+            >
+              Opslaan
+            </button>
+          </div>
+        </div>
+
+        {/* ElevenLabs API-key veld (Rachel) */}
+        <div className="mt-3.5">
+          <label htmlFor="elevenlabs-key-input" className="block text-xs font-bold text-[#3B2A5C]">
+            ElevenLabs API-key (stem: Rachel)
+          </label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="elevenlabs-key-input"
+              type="password"
+              placeholder="sk_..."
+              value={elevenLabsKey}
+              onChange={(e) => setElevenLabsKey(e.target.value)}
+              className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-white/90 bg-white/90 px-3.5 py-2 text-xs font-semibold text-[#3B2A5C] placeholder:text-[#3B2A5C]/40 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={slaElevenLabsOp}
+              className="min-h-[44px] shrink-0 rounded-full bg-[#8B7CF6] px-4 py-2 text-xs font-extrabold text-white shadow-sm active:scale-95"
+            >
+              Opslaan
+            </button>
+          </div>
+        </div>
       </section>
 
       {/* Privacy in jip-en-janneketaal */}

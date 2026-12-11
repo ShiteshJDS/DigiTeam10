@@ -59,7 +59,7 @@ export function Onboarding({ klaar }: Props) {
             <button
               type="button"
               onClick={() => setStap('keuze')}
-              className="mt-8 min-h-[48px] w-full rounded-full bg-[var(--accent,#8B7CF6)] px-6 py-3.5 font-display text-base font-bold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
+              className="mt-8 min-h-[48px] w-full rounded-full bg-[#8B7CF6] px-6 py-3.5 font-display text-base font-bold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
             >
               Verder
             </button>
@@ -121,7 +121,7 @@ export function Onboarding({ klaar }: Props) {
               onChange={(e) => setNaam(e.target.value)}
               placeholder="Bijv. Alex"
               maxLength={20}
-              className="mt-1.5 min-h-[44px] w-full rounded-2xl border border-white/90 bg-white/90 px-4 py-3 text-base font-semibold text-[#3B2A5C] placeholder:text-[#3B2A5C]/40 focus:outline-none focus:ring-2 focus:ring-[var(--accent,#8B7CF6)]"
+              className="mt-1.5 min-h-[44px] w-full rounded-2xl border border-white/90 bg-white/90 px-4 py-3 text-base font-semibold text-[#3B2A5C] placeholder:text-[#3B2A5C]/40 focus:outline-none focus:ring-2 focus:ring-[#8B7CF6]"
             />
 
             <span className="mt-5 block text-sm font-bold text-[#3B2A5C]">
@@ -139,7 +139,7 @@ export function Onboarding({ klaar }: Props) {
                     className={cn(
                       'min-h-[36px] rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors',
                       aan
-                        ? 'bg-[var(--accent,#8B7CF6)] text-white shadow-sm'
+                        ? 'bg-[#8B7CF6] text-white shadow-sm'
                         : 'border border-white/80 bg-white/75 text-[#3B2A5C]/80 hover:bg-white',
                     )}
                   >
@@ -160,7 +160,7 @@ export function Onboarding({ klaar }: Props) {
               <button
                 type="button"
                 onClick={handleMetProfiel}
-                className="min-h-[48px] flex-1 rounded-full bg-[var(--accent,#8B7CF6)] py-3 font-display text-base font-bold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
+                className="min-h-[48px] flex-1 rounded-full bg-[#8B7CF6] py-3 font-display text-base font-bold text-white shadow-md transition-all hover:brightness-105 active:scale-95"
               >
                 Starten
               </button>

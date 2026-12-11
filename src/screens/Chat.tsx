@@ -3,7 +3,10 @@ import { DigiSprite } from '@/components/DigiSprite';
 import { OPENING, TRANSPARANTIE_HERINNERING } from '@/data/content';
 import { MOOD_THEMES } from '@/data/moodThemes';
 import type { MoodId } from '@/data/moodThemes';
+import { digiSprite } from '@/lib/assets';
 import { cn } from '@/lib/utils';
+import { generateSpeech } from '@/services/elevenlabs';
+import { callGeminiApi } from '@/services/gemini';
 import type { ChatMessage, Screen } from '@/types';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -23,7 +26,7 @@ const MOOD_LIST: MoodId[] = [
 const MOOD_COLORS: Record<MoodId, string> = {
   blij: '#FF6FA5',
   nieuwsgierig: '#5B8CFF',
-  rustig: '#8B7CF6',
+  rustig: '#40916C',
   opgewonden: '#FF4D8D',
   verdrietig: '#6C7FB8',
   boos: '#D84B5F',
@@ -39,6 +42,7 @@ interface Props {
 
 export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
   const [currentMood, setCurrentMood] = useState<MoodId>(parentMood || 'rustig');
+  const [heeftCustomMood, setHeeftCustomMood] = useState(false);
   const [berichten, setBerichten] = useState<ChatMessage[]>([
     { van: 'digi', tekst: OPENING.tekst },
   ]);
@@ -48,18 +52,19 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
   const [toonInfo, setToonInfo] = useState(false);
   const [toonGeschiedenis, setToonGeschiedenis] = useState(false);
   const [isSpeakingSpeech, setIsSpeakingSpeech] = useState(false);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
 
-  // Laatste bericht van gebruiker (vervaagt na 2,5 s)
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+
   const [laatsteUserPil, setLaatsteUserPil] = useState<string | null>(null);
   const userPilTimerRef = useRef<number | null>(null);
 
-  // Speech-to-Text (microfoon)
   const [isListening, setIsListening] = useState(false);
   const [sttError, setSttError] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
 
-  // Typewriter effect state
   const [currentText, setCurrentText] = useState(OPENING.tekst);
   const [displayedText, setDisplayedText] = useState('');
   const [isTypewriting, setIsTypewriting] = useState(false);
@@ -70,8 +75,26 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
   useEffect(() => {
     if (parentMood && parentMood !== currentMood) {
       setCurrentMood(parentMood);
+      if (parentMood !== 'rustig') setHeeftCustomMood(true);
     }
   }, [parentMood]);
+
+  const stopAlleAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeakingSpeech(false);
+    setIsLoadingAudio(false);
+  };
 
   const startTypewriter = (text: string, onComplete?: () => void) => {
     if (typewriterTimeoutRef.current) {
@@ -110,7 +133,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
     return () => {
       if (typewriterTimeoutRef.current) window.clearTimeout(typewriterTimeoutRef.current);
       if (userPilTimerRef.current) window.clearTimeout(userPilTimerRef.current);
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopAlleAudio();
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -126,6 +149,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
     setIsThinking(false);
     if (nieuwMood) {
       setCurrentMood(nieuwMood);
+      setHeeftCustomMood(true);
       onMoodChange?.(nieuwMood);
     }
     let delay = 0;
@@ -157,6 +181,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
 
   const kiesMood = (m: MoodId) => {
     setCurrentMood(m);
+    setHeeftCustomMood(true);
     onMoodChange?.(m);
     const reactie = MOOD_THEMES[m].reactie;
     setBerichten((prev) => [...prev, { van: 'digi', tekst: reactie }]);
@@ -164,20 +189,60 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
     startTypewriter(reactie);
   };
 
-  const luisterTekst = (tekstOmTeLezen?: string) => {
-    if (!('speechSynthesis' in window)) return;
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
+  const spreekMetBrowserFallback = (tekst: string) => {
+    if (!('speechSynthesis' in window)) {
       setIsSpeakingSpeech(false);
       return;
     }
-    const utter = new SpeechSynthesisUtterance(tekstOmTeLezen || currentText || displayedText);
+    const utter = new SpeechSynthesisUtterance(tekst);
     utter.lang = 'nl-NL';
     utter.rate = 1.0;
     utter.onstart = () => setIsSpeakingSpeech(true);
     utter.onend = () => setIsSpeakingSpeech(false);
     utter.onerror = () => setIsSpeakingSpeech(false);
     window.speechSynthesis.speak(utter);
+  };
+
+  const luisterTekst = async (tekstOmTeLezen?: string) => {
+    if (isSpeakingSpeech || isLoadingAudio) {
+      stopAlleAudio();
+      return;
+    }
+
+    const tekst = (tekstOmTeLezen || currentText || displayedText).trim();
+    if (!tekst) return;
+
+    const heeftElevenLabsKey = Boolean(
+      localStorage.getItem('elevenlabs_api_key') || import.meta.env.VITE_ELEVENLABS_API_KEY,
+    );
+
+    if (heeftElevenLabsKey) {
+      try {
+        setIsLoadingAudio(true);
+        const url = await generateSpeech(tekst);
+        audioUrlRef.current = url;
+        const audio = new Audio(url);
+        audioRef.current = audio;
+
+        audio.onplay = () => {
+          setIsLoadingAudio(false);
+          setIsSpeakingSpeech(true);
+        };
+        audio.onended = () => stopAlleAudio();
+        audio.onerror = () => {
+          stopAlleAudio();
+          spreekMetBrowserFallback(tekst);
+        };
+
+        await audio.play();
+        return;
+      } catch (err) {
+        console.warn('ElevenLabs TTS fout, schakel over op browser-stem:', err);
+        stopAlleAudio();
+      }
+    }
+
+    spreekMetBrowserFallback(tekst);
   };
 
   const toggleSpraakInvoer = () => {
@@ -241,6 +306,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
     const schoon = tekst.trim().toLowerCase();
     if (!schoon) return;
 
+    stopAlleAudio();
     const origineleTekst = tekst.trim();
     setBerichten((prev) => [...prev, { van: 'jij', tekst: origineleTekst }]);
     toonUserPil(origineleTekst);
@@ -381,6 +447,37 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
         }))
         .slice(-20);
 
+      const opgeslagenGeminiKey =
+        localStorage.getItem('gemini_api_key')?.trim() ||
+        import.meta.env.VITE_GEMINI_API_KEY?.trim() ||
+        '';
+      const aiMode = localStorage.getItem('digi_ai_mode') || (opgeslagenGeminiKey ? 'gemini' : 'ollama');
+
+      // Gebruik direct de Google Gemini API als Gemini is gekozen of als er een key is ingevuld zonder lokale API_URL
+      if (aiMode === 'gemini' || (opgeslagenGeminiKey && !API_URL)) {
+        if (!opgeslagenGeminiKey) {
+          throw new Error('Geen Google Gemini API-key gevonden. Vul deze eerst in bij Profiel.');
+        }
+
+        const data = await callGeminiApi(opgeslagenGeminiKey, origineleTekst, history);
+
+        if (data.safety) {
+          setCrisis(true);
+          setCurrentMood('rustig');
+          onMoodChange?.('rustig');
+        }
+
+        digiZegt([data.response], data.safety ? 'rustig' : 'nieuwsgierig');
+        return;
+      }
+
+      // Anders: lokale backend / Ollama
+      if (!API_URL) {
+        throw new Error(
+          'Geen lokale server verbonden. Zet bij Profiel je AI-modus op Google Gemini API en vul je key in.',
+        );
+      }
+
       const response = await fetch(`${API_URL}/chat`, {
         method: 'POST',
         headers: {
@@ -404,12 +501,13 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
       }
 
       digiZegt([data.response], data.safety ? 'rustig' : 'nieuwsgierig');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Fout bij het ophalen van Digi-antwoord:', error);
-      digiZegt(
-        ['Oeps, ik kan op dit moment even geen antwoord ophalen. Wil je het zo nog eens proberen?'],
-        'rustig',
-      );
+      const foutmelding =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Oeps, ik kan op dit moment even geen antwoord ophalen. Wil je het zo nog eens proberen?';
+      digiZegt([foutmelding], 'rustig');
     }
   };
 
@@ -425,7 +523,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
             <span className="font-display text-lg font-extrabold tracking-tight text-[#3B2A5C]">
               {DIGI_NAME}
             </span>
-            <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-white" />
+            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
           </div>
           <p className="text-[11px] font-semibold text-[#3B2A5C]/70">
             Digitaal hulpmiddel · geen echt persoon
@@ -433,7 +531,6 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Privacy-schildje */}
           <button
             type="button"
             onClick={() => setToonInfo(true)}
@@ -454,7 +551,6 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
             </svg>
           </button>
 
-          {/* Klok-icoon voor geschiedenis-sheet */}
           <button
             type="button"
             onClick={() => setToonGeschiedenis(true)}
@@ -477,7 +573,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
         </div>
       </header>
 
-      {/* DEV-PANEEL: 8 mood-bolletjes (makkelijk te verwijderen voor productie) */}
+      {/* DEV-PANEEL: 8 mood-bolletjes */}
       <div className="z-10 flex items-center justify-center px-4 py-1">
         <div className="flex items-center gap-1.5 rounded-full border border-white/70 bg-white/65 px-3 py-1 shadow-sm backdrop-blur-md">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#3B2A5C]/65">
@@ -504,10 +600,11 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
         </div>
       </div>
 
-      {/* Grote gecentreerde DigiSprite */}
+      {/* Grote gecentreerde DigiSprite (standaard paarse pose_neutraal.png) */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-4">
         <DigiSprite
-          mood={currentMood}
+          src={!heeftCustomMood ? digiSprite('pose_neutraal.png') : undefined}
+          mood={heeftCustomMood ? currentMood : undefined}
           speaking={!crisis && (isTypewriting || isSpeakingSpeech)}
           bounce={!crisis && (isTypewriting || isSpeakingSpeech)}
           float={!crisis && !isTypewriting && !isSpeakingSpeech}
@@ -515,9 +612,8 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
         />
       </div>
 
-      {/* Onderste overlay: gebruiker-pilletje, crisis-knop, tekstkaart, snelle antwoorden en invoerbalk */}
+      {/* Onderste overlay */}
       <div className="z-10 flex flex-col gap-2 px-4 pt-1">
-        {/* Tijdelijk antwoord-pilletje van gebruiker */}
         {laatsteUserPil && (
           <div className="flex justify-end">
             <span className="max-w-[80%] rounded-full border border-white/70 bg-white/80 px-3.5 py-1.5 text-xs font-bold text-[#3B2A5C] shadow-sm backdrop-blur-md">
@@ -526,7 +622,6 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
           </div>
         )}
 
-        {/* Crisissignaal */}
         {crisis && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/85 p-3.5 shadow-md backdrop-blur-md">
             <p className="text-xs font-bold leading-snug text-[#3B2A5C]">
@@ -573,7 +668,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
                 luisterTekst();
               }}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/80 bg-white/85 px-3.5 py-1.5 text-xs font-bold text-[#3B2A5C] shadow-sm transition-all hover:bg-white active:scale-95"
-              title="Luister naar Digi"
+              title="Luister naar Digi (ElevenLabs Rachel of browser-stem)"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -588,7 +683,9 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
               </svg>
-              <span>{isSpeakingSpeech ? 'Stop' : 'Luister'}</span>
+              <span>
+                {isLoadingAudio ? 'Laden…' : isSpeakingSpeech ? 'Stop' : 'Luister'}
+              </span>
             </button>
 
             {isTypewriting && (
@@ -597,7 +694,7 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
           </div>
         </div>
 
-        {/* Zwevende glazen snelle antwoorden (minimaal 44px hoog) */}
+        {/* Zwevende glazen snelle antwoorden */}
         {chips.length > 0 && !isTypewriting && !isThinking && (
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             {chips.map((c) => (
@@ -613,12 +710,11 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
           </div>
         )}
 
-        {/* Foutmelding spraakinvoer indien van toepassing */}
         {sttError && (
           <p className="text-center text-xs font-semibold text-[#3B2A5C]/80">{sttError}</p>
         )}
 
-        {/* Slanke invoerbalk met Speech-to-Text microfoon en verzendknop */}
+        {/* Slanke invoerbalk met microfoon en verzendknop */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -626,7 +722,6 @@ export function Chat({ gaNaar, mood: parentMood, onMoodChange }: Props) {
           }}
           className="flex min-h-[52px] items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 shadow-[0_4px_20px_rgba(59,42,92,0.10)] backdrop-blur-md"
         >
-          {/* Microfoonknop (Speech-to-Text) */}
           <button
             type="button"
             onClick={toggleSpraakInvoer}

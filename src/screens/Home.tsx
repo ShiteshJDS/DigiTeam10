@@ -65,11 +65,11 @@ export function Home({ profile, gaNaar, startSuggestie, mood = 'rustig' }: Props
         </button>
       </header>
 
-      {/* Middelgrote Digi + warme begroeting */}
+      {/* Standaard paarse Digi (`pose_neutraal.png`) + warme begroeting */}
       <section className="my-2 flex flex-col items-center text-center">
         <div className="relative flex h-44 w-44 items-center justify-center sm:h-48 sm:w-48">
           <DigiSprite
-            mood={mood}
+            src={digiSprite('pose_neutraal.png')}
             float
             className="h-full w-full object-contain"
           />
