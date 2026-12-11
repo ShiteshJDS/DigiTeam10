@@ -1,136 +1,192 @@
 import { DigiSprite } from '@/components/DigiSprite';
-import { digiSprite } from '@/lib/assets';
 import { ActivityIcon } from '@/components/ActivityIcon';
-import { suggestiesVoor } from '@/data/content';
+import { getActivitiesForMood } from '@/data/activities';
+import { MOOD_THEMES } from '@/data/moodThemes';
+import type { MoodId } from '@/data/moodThemes';
+import { digiSprite } from '@/lib/assets';
 import type { Profile, Screen } from '@/types';
+
+export const DIGI_NAME = 'Digi';
+export const TAGLINE = 'Jouw digitale maatje';
 
 interface Props {
   profile: Profile;
   gaNaar: (s: Screen) => void;
   startSuggestie: (id: string) => void;
+  mood?: MoodId;
 }
 
-function begroeting(): string {
+function begroeting(mood: MoodId): string {
   const uur = new Date().getHours();
-  if (uur < 6) return 'Nog wakker';
-  if (uur < 12) return 'Goedemorgen';
-  if (uur < 18) return 'Goedemiddag';
-  return 'Goedenavond';
+  if (mood === 'slaperig' || uur < 6) return 'Nog wakker? Doe maar lekker rustig aan.';
+  if (uur < 12) return 'Goedemorgen! Fijn dat je er bent.';
+  if (uur < 18) return 'Hoi, fijn dat je er bent.';
+  return 'Goedenavond! Hoe was je dag tot nu toe?';
 }
 
-const ACTIES: { id: Screen; titel: string; sub: string; sprite: string; kleur: string }[] = [
-  {
-    id: 'mood',
-    titel: 'Hoe voel je je?',
-    sub: 'Doe de mood-check',
-    sprite: digiSprite('nieuwsgierig.png'),
-    kleur: 'bg-digi-blue/20',
-  },
-  {
-    id: 'chat',
-    titel: 'Praat met Digi',
-    sub: 'Digi luistert, zonder oordeel',
-    sprite: digiSprite('pose_koptelefoon.png'),
-    kleur: 'bg-digi-pink/20',
-  },
-  {
-    id: 'suggesties',
-    titel: 'Iets leuks doen',
-    sub: 'Offline ideeën voor jou',
-    sprite: digiSprite('pose_spring.png'),
-    kleur: 'bg-digi-mint/20',
-  },
-  {
-    id: 'hulp',
-    titel: 'Hulp zoeken',
-    sub: 'Mensen die er voor je zijn',
-    sprite: digiSprite('pose_pet.png'),
-    kleur: 'bg-digi-amber/20',
-  },
-];
-
-export function Home({ profile, gaNaar, startSuggestie }: Props) {
-  const tip = suggestiesVoor('rustig', profile.hobbies, 1)[0];
+export function Home({ profile, gaNaar, startSuggestie, mood = 'rustig' }: Props) {
+  const theme = MOOD_THEMES[mood] || MOOD_THEMES.rustig;
+  const moodActiviteiten = getActivitiesForMood(mood);
+  const tip = moodActiviteiten[0];
   const naam = profile.heeftAccount && profile.naam ? `, ${profile.naam}` : '';
 
   return (
-    <div className="px-5 pb-28 pt-8">
+    <div
+      className="flex h-full min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 pt-5"
+      style={{ paddingBottom: 'calc(5.75rem + env(safe-area-inset-bottom))' }}
+    >
+      {/* Transparante header */}
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-bold text-digi-ink/50">
-            {begroeting()}{naam}
+          <div className="flex items-center gap-2">
+            <span className="font-display text-xl font-extrabold tracking-tight text-[#3B2A5C]">
+              {DIGI_NAME}
+            </span>
+            <span className="rounded-full border border-white/70 bg-white/60 px-2.5 py-0.5 text-[11px] font-bold text-[#3B2A5C]/80 backdrop-blur-sm">
+              {TAGLINE}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] font-semibold text-[#3B2A5C]/65">
+            Digitaal hulpmiddel · geen echt persoon
           </p>
-          <h1 className="font-display text-2xl text-digi-deep">Fijn dat je er bent</h1>
         </div>
+
         <button
+          type="button"
           onClick={() => gaNaar('profiel')}
-          aria-label="Naar je profiel"
-          className="rounded-full bg-white p-1.5 shadow-sm ring-1 ring-digi-lavdark transition-transform duration-150 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
+          aria-label="Naar je profiel en accessoires"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/70 p-1.5 shadow-sm backdrop-blur-md transition-transform duration-150 hover:scale-105 active:scale-95"
         >
-          <img src={digiSprite('pose_neutraal.png')} alt="" className="h-11 w-11 object-contain" />
+          <img
+            src={digiSprite('pose_neutraal.png')}
+            alt=""
+            className="h-full w-full object-contain"
+          />
         </button>
       </header>
 
-      <section className="relative mt-6 overflow-hidden rounded-3xl bg-digi-purple px-6 pb-6 pt-5 text-white">
-        <p className="relative z-10 max-w-[62%] text-lg font-bold leading-snug">
-          Zin om even een korte pauze te nemen van je telefoon?
+      {/* Middelgrote Digi + warme begroeting */}
+      <section className="my-2 flex flex-col items-center text-center">
+        <div className="relative flex h-44 w-44 items-center justify-center sm:h-48 sm:w-48">
+          <DigiSprite
+            mood={mood}
+            float
+            className="h-full w-full object-contain"
+          />
+        </div>
+        <h1 className="mt-1 max-w-xs font-display text-2xl font-extrabold leading-tight text-[#3B2A5C]">
+          Hoi{naam}!
+        </h1>
+        <p className="mt-1 max-w-xs text-sm font-semibold text-[#3B2A5C]/80">
+          {begroeting(mood)}
         </p>
-        <p className="relative z-10 mt-1.5 max-w-[62%] text-sm font-medium text-white/85">
-          Ik heb een paar leuke ideeën voor je.
-        </p>
-        <button
-          onClick={() => gaNaar('mood')}
-          className="relative z-10 mt-4 rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-digi-deep transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-        >
-          Doe de mood-check
-        </button>
-        <DigiSprite
-          src={digiSprite('blij.png')}
-          className="absolute -bottom-3 -right-2 z-0 h-40 w-36"
-          float
-        />
       </section>
 
-      <section className="mt-6 grid grid-cols-2 gap-3">
-        {ACTIES.map((a) => (
+      {/* Twee grote glazen hoofdacties + één voorgestelde activiteit */}
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <button
-            key={a.id}
-            onClick={() => gaNaar(a.id)}
-            className="group rounded-3xl bg-white p-4 text-left shadow-sm ring-1 ring-digi-lavdark transition-transform duration-150 hover:-translate-y-1 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
+            type="button"
+            onClick={() => gaNaar('mood')}
+            className="group flex min-h-[116px] flex-col justify-between rounded-[28px] border border-white/80 bg-white/75 p-4 text-left shadow-[0_8px_24px_rgba(59,42,92,0.08)] backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/85 active:scale-95"
           >
-            <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${a.kleur}`}>
-              <img
-                src={a.sprite}
-                alt=""
-                className="h-14 w-14 object-contain transition-transform duration-200 group-hover:scale-110"
-              />
+            <div
+              className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-sm"
+              style={{ backgroundColor: theme.accent }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                <line x1="9" y1="9" x2="9.01" y2="9" />
+                <line x1="15" y1="9" x2="15.01" y2="9" />
+              </svg>
             </div>
-            <span className="mt-3 block font-display text-base text-digi-deep">{a.titel}</span>
-            <span className="mt-0.5 block text-xs font-semibold text-digi-ink/55">{a.sub}</span>
+            <div className="mt-3">
+              <span className="block font-display text-base font-extrabold text-[#3B2A5C]">
+                Hoe voel je je?
+              </span>
+              <span className="mt-0.5 block text-xs font-semibold text-[#3B2A5C]/65">
+                Kies je stemming
+              </span>
+            </div>
           </button>
-        ))}
-      </section>
 
-      {tip && (
-        <button
-          onClick={() => startSuggestie(tip.id)}
-          className="mt-6 flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left shadow-sm ring-1 ring-digi-lavdark transition-transform duration-150 hover:-translate-y-1 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-digi-purple"
-        >
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-digi-lav text-digi-purple">
-            <ActivityIcon naam={tip.icoon} className="h-7 w-7" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-xs font-extrabold uppercase tracking-wide text-digi-purple">
-              Tip van Digi
-            </span>
-            <span className="block truncate font-display text-base text-digi-deep">{tip.titel}</span>
-            <span className="block text-xs font-semibold text-digi-ink/55">± {tip.minuten} minuten</span>
-          </div>
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-digi-ink/40" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m9 6 6 6-6 6" />
-          </svg>
-        </button>
-      )}
+          <button
+            type="button"
+            onClick={() => gaNaar('chat')}
+            className="group flex min-h-[116px] flex-col justify-between rounded-[28px] border border-white/80 bg-white/75 p-4 text-left shadow-[0_8px_24px_rgba(59,42,92,0.08)] backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/85 active:scale-95"
+          >
+            <div
+              className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-sm"
+              style={{ backgroundColor: theme.accent }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <div className="mt-3">
+              <span className="block font-display text-base font-extrabold text-[#3B2A5C]">
+                Praat met {DIGI_NAME}
+              </span>
+              <span className="mt-0.5 block text-xs font-semibold text-[#3B2A5C]/65">
+                Even kletsen of delen
+              </span>
+            </div>
+          </button>
+        </div>
+
+        {/* Eén voorgestelde offline activiteit passend bij de huidige mood */}
+        {tip && (
+          <button
+            type="button"
+            onClick={() => startSuggestie(tip.id)}
+            className="flex min-h-[76px] w-full items-center gap-3.5 rounded-[28px] border border-white/80 bg-white/75 p-4 text-left shadow-[0_8px_24px_rgba(59,42,92,0.08)] backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/85 active:scale-98"
+          >
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+              style={{ backgroundColor: theme.accent }}
+            >
+              <ActivityIcon naam={tip.icoon} className="h-6 w-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#3B2A5C]/60">
+                Ideetje voor nu · ± {tip.minuten} min
+              </span>
+              <span className="block truncate font-display text-base font-bold text-[#3B2A5C]">
+                {tip.titel}
+              </span>
+            </div>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5 shrink-0 text-[#3B2A5C]/50"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
