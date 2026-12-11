@@ -57,8 +57,8 @@ export const MOOD_THEMES: Record<MoodId, MoodTheme> = {
     bg3: '#95D5B2',
     accent: '#40916C',
     glow: 'rgba(64, 145, 108, 0.30)',
-    deeltjesType: 'zwevend',
-    reactie: 'Rustig aan. Neem lekker de tijd — ik ben hier.',
+    deeltjesType: 'bubbel',
+    reactie: 'Rustig aan. Neem lekker de tijd, ik ben hier.',
   },
   opgewonden: {
     id: 'opgewonden',
