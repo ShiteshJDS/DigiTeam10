@@ -59,6 +59,7 @@ export const MOOD_THEMES: Record<MoodId, MoodTheme> = {
     glow: 'rgba(64, 145, 108, 0.30)',
     deeltjesType: 'bubbel',
     reactie: 'Rustig aan. Neem lekker de tijd, ik ben hier.',
+    vervolg: 'Wil je die rust vasthouden? Dit past misschien bij je.',
   },
   opgewonden: {
     id: 'opgewonden',
